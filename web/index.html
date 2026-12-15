@@ -3,44 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070d12">
 <title>Kokolita, collecte des déchets à Lomé</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Public+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<aside class="panel">
-  <header>
-    <h1>Kokolita</h1>
-    <p class="sub">Collecte des déchets à Lomé</p>
-  </header>
+<body class="boot">
+<div id="map" aria-label="Carte satellite des bacs de Lomé"></div>
+<div class="haze"></div>
 
-  <dl class="figures">
-    <div><dt>À collecter</dt><dd id="k-collect">–</dd></div>
-    <div><dt>Remplissage moyen</dt><dd id="k-avg">–</dd></div>
-    <div><dt>Capteurs actifs</dt><dd id="k-live">–</dd></div>
-  </dl>
+<div id="curtain" role="presentation">
+  <h1 class="word" id="word" aria-label="Kokolita"></h1>
+  <p class="tag">Collecte intelligente des déchets, Lomé</p>
+  <i class="load"></i>
+</div>
+
+<header class="brandbar rv from-t" style="--d:0">
+  <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect x="9" y="3.5" width="10" height="3.5" rx="1.75" fill="currentColor"/><rect x="5.5" y="8" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 17.5c2.8-3 5.6 3 8.5 0s5.7 3 8.5 0V21a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4z" fill="currentColor"/></svg>
+  <span class="wm">Kokolita</span>
+  <span class="live" id="live"><i></i><em id="live-t">Connexion</em></span>
+</header>
+
+<div class="chain rv from-t" style="--d:150" aria-label="Chaîne de données">
+  <span>Capteur</span><i class="wire"></i><span>MQTT</span><i class="wire"></i><span>Python</span><i class="wire"></i><span>Carte</span>
+  <b class="packet"></b>
+</div>
+
+<div class="tools rv from-t" style="--d:250">
+  <button type="button" class="sw on" id="t-labels" aria-pressed="true"><i></i>Étiquettes</button>
+  <button type="button" class="sw on" id="t-orbit" aria-pressed="true"><i></i>Orbite</button>
+  <button type="button" class="sw" id="t-tilt" aria-pressed="false"><i></i>Vue du dessus</button>
+</div>
+
+<aside class="panel side rv from-l" style="--d:300">
+  <section class="overview">
+    <div class="fig"><span class="odo" id="k-collect">0</span><small>bacs à collecter</small></div>
+    <div class="fig"><span class="odo hl" id="k-avg">–</span><small>remplissage moyen</small></div>
+    <div class="fig"><span class="odo" id="k-live">0</span><small>capteurs actifs sur <b id="k-tot">12</b></small></div>
+    <div class="dist" id="dist" role="img" aria-label="Répartition des états"></div>
+    <ul class="legend" id="legend"></ul>
+  </section>
 
   <section class="planner">
-    <label for="threshold">Collecter les bacs remplis à partir de <output id="thr-out">75 %</output></label>
-    <input id="threshold" type="range" min="40" max="95" step="5" value="75">
+    <div class="row"><label for="thr">Seuil de collecte</label><output id="thr-o">75 %</output></div>
+    <input id="thr" type="range" min="40" max="95" step="5" value="75">
     <div class="actions">
-      <button id="plan" type="button">Planifier la tournée</button>
+      <button id="plan" type="button"><span>Planifier la tournée</span></button>
       <button id="clear" type="button" class="ghost" hidden>Effacer</button>
     </div>
-    <div id="plan-result" class="result" aria-live="polite"></div>
+    <div id="result" class="result" aria-live="polite"></div>
   </section>
 
-  <section class="list-wrap">
-    <h2>Bacs</h2>
-    <ul id="bins"></ul>
-  </section>
+  <section class="listwrap"><h2>Bacs du réseau</h2><ul id="list"></ul></section>
 </aside>
-<main id="map" aria-label="Carte des bacs"></main>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<aside class="panel inspector" id="insp" aria-live="polite" hidden>
+  <button class="x" id="insp-x" type="button" aria-label="Fermer">&times;</button>
+  <h2 id="i-name"></h2>
+  <p class="state" id="i-state"></p>
+  <div class="gauge"><div class="tank"><i id="i-lvl"></i></div><div class="num"><span class="odo" id="i-pct">0</span><small id="i-eta"></small></div></div>
+  <div class="chartbox" id="chartbox">
+    <svg id="i-chart" class="chart" viewBox="0 0 312 96" preserveAspectRatio="none" role="img" aria-label="Historique de remplissage"></svg>
+    <i class="cross" id="cross"></i><b class="tip" id="tip"></b>
+  </div>
+  <dl class="facts">
+    <div><dt>Contenu</dt><dd id="i-l"></dd></div>
+    <div><dt>Batterie</dt><dd id="i-b"></dd></div>
+    <div><dt>Dernière mesure</dt><dd id="i-a"></dd></div>
+  </dl>
+</aside>
+
+<section class="panel feed rv from-r" style="--d:450" aria-label="Messages MQTT reçus">
+  <h2>Messages reçus</h2>
+  <ul id="feed"></ul>
+</section>
+
+<footer class="coords rv from-b" style="--d:550">
+  <span><em>Lat</em> <b id="c-lat">–</b></span><span><em>Lon</em> <b id="c-lon">–</b></span>
+  <span><em>Zoom</em> <b id="c-z">–</b></span><span><em>Inclinaison</em> <b id="c-p">–</b></span><span><em>Cap</em> <b id="c-b">–</b></span>
+</footer>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -27,6 +27,9 @@ class Collector:
         self._state: dict[str, dict] = {}
         self._lock = threading.Lock()
         self._client: mqtt.Client | None = None
+        self.connected = False
+        self.feed: deque[dict] = deque(maxlen=60)
+        self._seq = 0
 
     # --- MQTT -------------------------------------------------------------
     def start(self) -> None:
@@ -34,6 +37,7 @@ class Collector:
         if self.s.mqtt_user:
             c.username_pw_set(self.s.mqtt_user, self.s.mqtt_password)
         c.on_connect = self._on_connect
+        c.on_disconnect = lambda *_a: setattr(self, 'connected', False)
         c.on_message = lambda _c, _u, msg: self.handle(msg.topic, msg.payload)
         c.reconnect_delay_set(min_delay=1, max_delay=30)
         c.connect_async(self.s.mqtt_host, self.s.mqtt_port)
@@ -47,6 +51,7 @@ class Collector:
         self.store.close()
 
     def _on_connect(self, client, _userdata, _flags, reason_code, _props) -> None:
+        self.connected = reason_code == 0
         if reason_code == 0:
             client.subscribe(self.s.telemetry_topic, qos=1)
             log.info("MQTT connecté, abonné à %s", self.s.telemetry_topic)
@@ -89,7 +94,17 @@ class Collector:
                 "received": time.time(),
                 "eta_h": hours_to_full(series),
             }
+            self._seq += 1
+            self.feed.append({
+                "seq": self._seq, "bin_id": bin_id, "name": bin_.name,
+                "distance_cm": round(distance, 1), "battery_v": battery,
+                "fill_pct": round(pct, 1), "at": time.time(),
+            })
         return True
+
+    def feed_since(self, seq: int) -> list[dict]:
+        with self._lock:
+            return [m for m in self.feed if m["seq"] > seq]
 
     # --- Lecture ----------------------------------------------------------
     def _status(self, fill: float | None, eta: float | None, age: float | None) -> str:

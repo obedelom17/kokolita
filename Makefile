@@ -1,7 +1,10 @@
-.PHONY: install broker run sim test
+.PHONY: install demo broker run sim test
 
 install:
 	pip install -e ".[dev]"
+
+demo:
+	python -m smartwaste demo
 
 broker:
 	docker compose up -d mosquitto

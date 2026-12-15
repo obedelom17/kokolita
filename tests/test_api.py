@@ -55,3 +55,27 @@ def test_route_selects_full_bins(client):
 
 def test_history_404(client):
     assert client.get("/api/bins/zzz/history").status_code == 404
+
+
+def test_feed_and_meta(client):
+    publish(client, "lome-003", 60)
+    publish(client, "lome-004", 70)
+    msgs = client.get("/api/feed?since=0").json()["messages"]
+    assert [m["bin_id"] for m in msgs] == ["lome-003", "lome-004"]
+    assert client.get(f"/api/feed?since={msgs[0]['seq']}").json()["messages"][0]["bin_id"] == "lome-004"
+    assert client.get("/api/meta").json()["mode"] == "live"
+
+
+def test_simulated_messages_are_accepted(client):
+    from smartwaste.simulator import Fleet
+    c = client.app.state.collector
+    fleet = Fleet(c.bins, c.s.full_cm, seed=1)
+    for bid, payload in fleet.tick(1.0, 600.0):
+        assert c.handle(f"smartwaste/bins/{bid}/telemetry", json.dumps(payload).encode())
+
+
+def test_histories(client):
+    for d in (60, 55, 50):
+        publish(client, "lome-001", d)
+    h = client.get("/api/histories?limit=10").json()
+    assert len(h) == 12 and len(h["lome-001"]) == 3 and h["lome-002"] == []

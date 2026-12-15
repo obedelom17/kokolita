@@ -24,6 +24,7 @@ class Settings:
     mqtt_port: int = field(default_factory=lambda: int(os.getenv("MQTT_PORT", "1883")))
     mqtt_user: str | None = field(default_factory=lambda: os.getenv("MQTT_USER"))
     mqtt_password: str | None = field(default_factory=lambda: os.getenv("MQTT_PASSWORD"))
+    demo: bool = field(default_factory=lambda: os.getenv("DEMO", "0") == "1")
     topic_root: str = field(default_factory=lambda: os.getenv("MQTT_TOPIC_ROOT", "smartwaste"))
     db_path: Path = field(default_factory=lambda: Path(os.getenv("DB_PATH", ROOT / "data" / "smartwaste.db")))
     bins_file: Path = field(default_factory=lambda: Path(os.getenv("BINS_FILE", ROOT / "data" / "bins.json")))
