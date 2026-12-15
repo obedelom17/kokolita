@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kokolita, collecte des déchets à Lomé</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="panel">
+  <header>
+    <h1>Kokolita</h1>
+    <p class="sub">Collecte des déchets à Lomé</p>
+  </header>
+
+  <dl class="figures">
+    <div><dt>À collecter</dt><dd id="k-collect">–</dd></div>
+    <div><dt>Remplissage moyen</dt><dd id="k-avg">–</dd></div>
+    <div><dt>Capteurs actifs</dt><dd id="k-live">–</dd></div>
+  </dl>
+
+  <section class="planner">
+    <label for="threshold">Collecter les bacs remplis à partir de <output id="thr-out">75 %</output></label>
+    <input id="threshold" type="range" min="40" max="95" step="5" value="75">
+    <div class="actions">
+      <button id="plan" type="button">Planifier la tournée</button>
+      <button id="clear" type="button" class="ghost" hidden>Effacer</button>
+    </div>
+    <div id="plan-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <section class="list-wrap">
+    <h2>Bacs</h2>
+    <ul id="bins"></ul>
+  </section>
+</aside>
+<main id="map" aria-label="Carte des bacs"></main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
