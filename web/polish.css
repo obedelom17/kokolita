@@ -38,3 +38,5 @@ input[type=range]:active::-webkit-slider-thumb { box-shadow: 0 0 0 9px rgba(var(
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: rgba(var(--fg), .18); border-radius: 8px; } ::-webkit-scrollbar-thumb:hover { background: rgba(var(--glow), .5); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
+/* Épuré: éléments décoratifs retirés */
+.chain, .coords, .haze { display: none !important; }
