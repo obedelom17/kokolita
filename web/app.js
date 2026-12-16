@@ -471,9 +471,9 @@ function showAlert(ev) {
   el.className = `alert ${ev.kind}`;
   el.innerHTML = '<b></b>'; el.firstChild.textContent = txt;
   el.addEventListener('click', () => { select(ev.bin_id); dismiss(); });
-  box.prepend(el); while (box.children.length > 3) box.lastChild.remove();
+  box.prepend(el); while (box.children.length > 2) box.lastChild.remove();
   const dismiss = () => { el.classList.add('out'); setTimeout(() => el.remove(), 600); };
-  setTimeout(dismiss, 8000);
+  setTimeout(dismiss, 5000);
   beep(ev.kind);
   if (state.notif && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('Kokolita', { body: txt }); } catch (e) { /* ignoré */ } }
 }

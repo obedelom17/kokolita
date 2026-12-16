@@ -40,3 +40,14 @@ input[type=range]:active::-webkit-slider-thumb { box-shadow: 0 0 0 9px rgba(var(
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
 /* Épuré: éléments décoratifs retirés */
 .chain, .coords, .haze { display: none !important; }
+/* Panneau latéral: toute la colonne défile */
+.side { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: rgba(var(--fg), .25) transparent; }
+.side .listwrap { flex: none; }
+#list { flex: none; overflow: visible; }
+/* Lecture 24 h retirée */
+.replay { display: none !important; }
+/* Pas de superposition inspecteur / messages */
+body:has(#insp:not([hidden])) .feed { display: none; }
+/* Notifications: haut de la carte, compactes */
+.alerts { top: 16px; left: calc(50% + 204px); translate: -50% 0; width: min(400px, calc(100vw - 880px)); min-width: 280px; }
+.alert { padding: 10px 14px 10px 18px; font-size: 14px; }
