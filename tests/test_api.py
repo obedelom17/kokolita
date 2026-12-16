@@ -25,7 +25,7 @@ def publish(client, bin_id, distance, ts=None):
 
 def test_bins_listed_without_data(client):
     bins = client.get("/api/bins").json()["bins"]
-    assert len(bins) == 12 and all(b["status"] == "inconnu" for b in bins)
+    assert len(bins) == 14 and all(b["status"] == "inconnu" for b in bins)
 
 
 def test_reading_updates_state(client):
@@ -79,7 +79,7 @@ def test_histories(client):
     for d in (60, 55, 50):
         publish(client, "lome-001", d)
     h = client.get("/api/histories?limit=10").json()
-    assert len(h) == 12 and len(h["lome-001"]) == 3 and h["lome-002"] == []
+    assert len(h) == 14 and len(h["lome-001"]) == 3 and h["lome-002"] == []
 
 
 def test_critical_event_and_anomaly(client):
@@ -126,7 +126,7 @@ def test_route_params(client):
 def test_geojson_export(client):
     r = client.get("/api/export/bins.geojson")
     j = r.json()
-    assert r.status_code == 200 and j["type"] == "FeatureCollection" and len(j["features"]) == 12
+    assert r.status_code == 200 and j["type"] == "FeatureCollection" and len(j["features"]) == 14
     assert len(j["features"][0]["geometry"]["coordinates"]) == 2
 
 
@@ -137,3 +137,12 @@ def test_agent_key_protects_planning(tmp_path):
         assert c.get("/api/bins").status_code == 200
         assert c.get("/api/route", headers={"x-api-key": "s3cret"}).status_code == 200
         assert c.get("/api/contact").json()["auth"] is True
+
+
+def test_water_sensor_never_planned(client):
+    publish(client, "eau-001", 20)     # canal presque plein
+    publish(client, "lome-001", 20)    # bac presque plein
+    snap = {b["id"]: b for b in client.get("/api/bins").json()["bins"]}
+    assert snap["eau-001"]["kind"] == "water" and snap["lome-001"]["kind"] == "waste"
+    stops = [s["bin_id"] if "bin_id" in s else s.get("id") for t in client.get("/api/route?threshold=10").json()["trips"] for s in t["stops"]]
+    assert "eau-001" not in stops

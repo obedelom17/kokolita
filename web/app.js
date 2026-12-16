@@ -231,7 +231,7 @@ function syncMarkers() {
       pin.node = el.firstChild; pin.node.querySelector('.name').textContent = b.name; pins.set(b.id, pin);
     }
     const sel = b.id === state.selected ? ' sel' : '';
-    pin.node.className = `pin s-${b.status}${sel}${b.reports > 0 ? ' rep' : ''}`;
+    pin.node.className = `pin s-${b.status}${sel}${b.reports > 0 ? ' rep' : ''}${b.kind === 'water' ? ' water' : ''}`;
     ground.node.className = `ground s-${b.status}${sel}`;
     pin.node.querySelector('.lvl').style.height = `${b.fill_pct ?? 0}%`;
     pin.node.querySelector('.pct').textContent = b.fill_pct == null ? '–' : Math.round(b.fill_pct);
@@ -268,7 +268,7 @@ function syncList() {
 }
 function syncOverview() {
   const bins = shown(), known = bins.filter((b) => b.fill_pct != null);
-  odo($('#k-collect'), bins.filter((b) => ['critique', 'a_collecter'].includes(b.status)).length);
+  odo($('#k-collect'), bins.filter((b) => b.kind !== 'water' && ['critique', 'a_collecter'].includes(b.status)).length);
   odo($('#k-avg'), known.length ? known.reduce((a, b) => a + b.fill_pct, 0) / known.length : null, known.length ? '%' : '');
   odo($('#k-live'), bins.filter((b) => b.fill_pct != null && b.status !== 'hors_ligne').length);
   $('#k-tot').textContent = bins.length;
@@ -336,7 +336,6 @@ $('#chartbox').addEventListener('pointermove', (e) => {
 
 /* ---------- Particules de données ---------- */
 function hubPos() { const d = state.depots[0]; return d ? [d.lon, d.lat] : null; }
-function spawnParticle() {} // conservé pour le mode présentation
 
 /* ---------- Tournées ---------- */
 const cum = (cs) => cs.reduce((a, c, i) => { a.push(i ? a[i - 1] + Math.hypot((c[0] - cs[i - 1][0]) * 0.99, c[1] - cs[i - 1][1]) : 0); return a; }, []);
@@ -436,6 +435,7 @@ function whatIf() {
 /* ---------- Flux, événements, alertes, son ---------- */
 function pulseChain() { const c = $('.chain'); c.style.setProperty('--run', `${c.clientWidth - 52}px`); c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); }
 function alertText(ev) {
+  if (ev.kind === 'critical' && (state.bins.find((x) => x.id === ev.bin_id) || {}).kind === 'water') return t('al_flood', { name: ev.name, p: Math.round(ev.fill_pct) });
   if (ev.kind === 'critical') return t('al_critical', { name: ev.name, p: Math.round(ev.fill_pct) });
   if (ev.kind === 'anomaly') return t('al_anomaly', { name: ev.name, type: t(`an_${ev.type}`) });
   return t('al_report', { name: ev.name });
@@ -469,7 +469,7 @@ async function pollFeed() {
       li.style.setProperty('--c', COLORS[b ? b.status : 'inconnu']); li.innerHTML = '<i></i><b></b><span></span>';
       li.children[1].textContent = m.name; li.children[2].textContent = `${fmt(m.distance_cm)} cm`; ul.prepend(li);
       const pin = pins.get(m.bin_id);
-      if (pin && !REDUCE && !replay.on) { pin.node.classList.remove('ping'); void pin.node.offsetWidth; pin.node.classList.add('ping'); spawnParticle(m.bin_id); }
+      if (pin && !REDUCE && !replay.on) { pin.node.classList.remove('ping'); void pin.node.offsetWidth; pin.node.classList.add('ping'); }
     }
     while (ul.children.length > 8) ul.lastChild.remove();
     if (messages.length) pulseChain();

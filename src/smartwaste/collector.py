@@ -239,6 +239,7 @@ class Collector:
                     "model": st["model"] if st else None,
                     "age_s": round(age) if age is not None else None,
                     "status": self._status(fill, eta, age),
+                    "kind": b.kind,
                     "anomalies": [a["type"] for (bid, _), a in self.anomalies.items() if bid == b.id],
                     "reports": reports.get(b.id, 0),
                 })

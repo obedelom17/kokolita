@@ -88,7 +88,7 @@ const topBin = (key) => [...state.bins].filter((b) => b.fill_pct != null).sort((
 const STEPS = [
   { ms: 9000, run() { select(null); clearRoute(); closeAna(); overview(); } },
   { ms: 9000, run() { const b = topBin((x) => x.fill_pct); if (b) select(b.id); } },
-  { ms: 10000, run() { select(null); overview(); pulseChain(); state.bins.forEach((b, k) => setTimeout(() => spawnParticle(b.id), k * 280)); pres.burst = setInterval(() => state.bins.forEach((b, k) => setTimeout(() => spawnParticle(b.id), k * 260)), 3600); } },
+  { ms: 10000, run() { select(null); overview(); pulseChain(); } },
   { ms: 9000, run() { const b = topBin((x) => x.fill_pct); if (b) select(b.id); } },
   { ms: 9000, run() { const b = topBin((x) => (x.eta_h != null ? 100 - x.eta_h : -1)); if (b) select(b.id); } },
   { ms: 9000, run() { select(null); overview(); openAna('alerts'); } },

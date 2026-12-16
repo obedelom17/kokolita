@@ -49,5 +49,8 @@ input[type=range]:active::-webkit-slider-thumb { box-shadow: 0 0 0 9px rgba(var(
 /* Pas de superposition inspecteur / messages */
 body:has(#insp:not([hidden])) .feed { display: none; }
 /* Notifications: haut de la carte, compactes */
-.alerts { top: 16px; left: calc(50% + 204px); translate: -50% 0; width: min(400px, calc(100vw - 880px)); min-width: 280px; }
+.alerts { top: 72px; left: calc(50% + 48px); translate: -50% 0; width: min(380px, calc(100vw - 760px)); min-width: 280px; }
 .alert { padding: 10px 14px 10px 18px; font-size: 14px; }
+/* Capteurs d'eau */
+.pin.water:not(.s-critique) { --c: #4aa8ff; }
+.pin.water .lvl { background: linear-gradient(180deg, #7cc4ff, #2f7fd6); }
