@@ -217,7 +217,7 @@ function syncMarkers() {
       ground = new maplibregl.Marker({ element: g, pitchAlignment: 'map', rotationAlignment: 'map' }).setLngLat([b.lon, b.lat]).addTo(map);
       ground.node = g.firstChild; grounds.set(b.id, ground);
       const el = document.createElement('div');
-      el.innerHTML = '<div class="pin"><i class="beam"></i><div class="cap"><i class="lvl"></i></div><b class="pct"></b><em class="flag">!</em><span class="name"></span></div>';
+      el.innerHTML = '<div class="pin"><i class="beam"></i><div class="jar"><i class="lvl"></i></div><b class="pct"></b><em class="flag">!</em><span class="name"></span></div>';
       el.addEventListener('click', (e) => { e.stopPropagation(); select(b.id); });
       pin = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([b.lon, b.lat]).addTo(map);
       pin.node = el.firstChild; pin.node.querySelector('.name').textContent = b.name; pins.set(b.id, pin);

@@ -196,7 +196,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bord
 
 .pin { position: relative; width: 28px; height: 52px; margin-bottom: 4px; transform-origin: 50% 100%; cursor: pointer; --c: var(--none); transition: transform .5s cubic-bezier(.3, 1.8, .5, 1); }
 .pin:hover, .pin.sel { transform: translateY(-4px) scale(1.2); z-index: 5; }
-.pin .cap { position: absolute; left: 0; right: 0; bottom: 0; height: 38px; border: 2px solid var(--c); border-radius: 14px; background: rgba(7, 13, 18, .78); overflow: hidden; box-shadow: 0 0 20px color-mix(in srgb, var(--c) 60%, transparent), inset 0 0 9px rgba(var(--fg), .08); transition: border-color .5s; }
+.pin .jar { position: absolute; left: 0; right: 0; bottom: 0; height: 38px; border: 2px solid var(--c); border-radius: 14px; background: rgba(7, 13, 18, .78); overflow: hidden; box-shadow: 0 0 20px color-mix(in srgb, var(--c) 60%, transparent), inset 0 0 9px rgba(var(--fg), .08); transition: border-color .5s; }
 .pin .lvl { position: absolute; left: 0; right: 0; bottom: 0; background: var(--c); transition: height 1.8s var(--ease), background .5s; }
 .pin .lvl::before { content: ""; position: absolute; top: -6px; left: -16px; width: 60px; height: 12px; border-radius: 50%; background: var(--c); animation: sway 2.2s ease-in-out infinite alternate; }
 .pin .pct { position: absolute; left: 50%; top: 0; translate: -50% 0; padding: 1px 6px; border-radius: 5px; background: var(--c); color: #06141a; font: 800 11px/14px var(--display); transition: background .5s; }
@@ -205,7 +205,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bord
 .pin .beam { position: absolute; left: 50%; bottom: 34px; width: 2px; height: 100px; margin-left: -1px; background: linear-gradient(to top, var(--c), transparent); opacity: 0; pointer-events: none; }
 .pin.s-critique .beam { animation: beam 2.2s ease-in-out infinite; }
 @keyframes beam { 0%, 100% { opacity: .15; transform: scaleY(.6) } 50% { opacity: .9; transform: scaleY(1) } }
-.pin.ping .cap { animation: ping 1s ease-out; }
+.pin.ping .jar { animation: ping 1s ease-out; }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 var(--c), 0 0 20px var(--c) } 100% { box-shadow: 0 0 0 16px transparent, 0 0 20px transparent } }
 .s-critique { --c: var(--crit) } .s-a_collecter { --c: var(--collect) } .s-a_surveiller { --c: var(--watch) }
 .s-normal { --c: var(--ok) } .s-hors_ligne { --c: var(--off) } .s-inconnu { --c: var(--none) }
