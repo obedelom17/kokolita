@@ -16,6 +16,16 @@ class Bin:
     lon: float
     volume_l: int
     height_cm: float
+    zone: str = ""
+    priority: int = 0                 # 0 normal, 1 marché, 2 hôpital
+    window: tuple | None = None       # heures de collecte autorisées (début, fin), minuit géré
+
+
+@dataclass(frozen=True)
+class World:
+    bins: dict
+    depots: list
+    fleet: list
 
 
 @dataclass(frozen=True)
@@ -28,22 +38,31 @@ class Settings:
     topic_root: str = field(default_factory=lambda: os.getenv("MQTT_TOPIC_ROOT", "smartwaste"))
     db_path: Path = field(default_factory=lambda: Path(os.getenv("DB_PATH", ROOT / "data" / "smartwaste.db")))
     bins_file: Path = field(default_factory=lambda: Path(os.getenv("BINS_FILE", ROOT / "data" / "bins.json")))
+    ntfy_topic: str | None = field(default_factory=lambda: os.getenv("NTFY_TOPIC"))
+    osrm_url: str = field(default_factory=lambda: os.getenv("OSRM_URL", "https://router.project-osrm.org"))
 
-    # Distance mesurée quand le bac est plein: le capteur est sous le couvercle,
-    # les déchets ne montent jamais jusqu'à lui.
     full_cm: float = 15.0
     collect_threshold: float = 75.0
     critical_threshold: float = 90.0
     eta_alert_hours: float = 8.0
-    truck_capacity_l: int = 4000
     offline_after_s: int = 120
+
+    # Hypothèses de coût, modifiables.
+    speed_kmh: float = 24.0
+    service_min: float = 4.0
+    fuel_l_per_100km: float = 32.0
+    diesel_fcfa_per_l: float = 700.0
+    co2_kg_per_l: float = 2.68
 
     @property
     def telemetry_topic(self) -> str:
         return f"{self.topic_root}/bins/+/telemetry"
 
 
-def load_bins(path: Path) -> tuple[dict[str, Bin], dict]:
+def load_world(path: Path) -> World:
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
-    bins = {b["id"]: Bin(**b) for b in raw["bins"]}
-    return bins, raw["depot"]
+    bins = {}
+    for b in raw["bins"]:
+        w = b.get("window")
+        bins[b["id"]] = Bin(**{**b, "window": tuple(w) if w else None})
+    return World(bins, raw["depots"], raw["fleet"])

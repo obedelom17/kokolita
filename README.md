@@ -16,6 +16,7 @@ Ce document est écrit pour des personnes qui débutent. Si un mot est inconnu, 
 4. [Comment ça marche, étape par étape](#4-comment-ça-marche-étape-par-étape)
 5. [Les calculs expliqués simplement](#5-les-calculs-expliqués-simplement)
 6. [Lire l'écran](#6-lire-lécran)
+   - [Fonctions avancées](#6b-fonctions-avancées)
 7. [Brancher les vrais capteurs ESP32](#7-brancher-les-vrais-capteurs-esp32)
 8. [Travailler à plusieurs avec GitHub](#8-travailler-à-plusieurs-avec-github)
 9. [Où se trouve quoi dans le projet](#9-où-se-trouve-quoi-dans-le-projet)
@@ -219,6 +220,88 @@ On le compare à une **tournée fixe** qui passerait par *toutes* les poubelles,
 
 Raccourcis: `Échap` ferme le panneau de droite. Clic droit maintenu + glisser tourne et incline la carte. Les chiffres du panneau sont des compteurs à rouleaux.
 
+## 6b. Fonctions avancées
+
+### Rejeu temporel
+La barre en bas de la carte rejoue les dernières 24 heures du réseau. Glisse le curseur ou clique sur lecture: les bacs se remplissent et se vident comme ce jour-là. « Direct » revient au présent.
+
+### Particules de données
+À chaque message reçu, un point lumineux part du bac et rejoint le dépôt Nord, qui joue le rôle de centre de données. Il montre le trajet de l'information.
+
+### Camions en 3D et tracé par les rues
+- Les camions sont des modèles 3D (bibliothèque Three.js) qui suivent la route. Si Three.js ne se charge pas, de simples marqueurs prennent le relais.
+- Le tracé suit les vraies rues grâce à **OSRM**, un service de calcul d'itinéraires gratuit. Il demande internet. S'il ne répond pas, la carte trace des lignes droites et l'indique.
+- La case « Suivre les rues » du planificateur active ou coupe ce calcul.
+
+### Planification avancée
+Tout est configuré dans `data/bins.json`:
+
+| Réglage | Où | Effet |
+|---|---|---|
+| Dépôts multiples | `depots` | Chaque bac est servi depuis le dépôt le plus proche |
+| Flotte | `fleet` | Chaque camion a un nom, une capacité en litres et un dépôt |
+| Priorités | `priority` d'un bac: 1 marché, 2 hôpital | Les bacs prioritaires sont visités en premier |
+| Fenêtres horaires | `window: [20, 6]` | Collecte autorisée de 20 h à 6 h. Une arrivée hors fenêtre est signalée en orange |
+
+Dans le planificateur: l'heure de départ, le nombre de camions, et les quatre chiffres « et si » (bacs, km, carburant en FCFA, CO₂ évité) qui se recalculent en direct quand tu bouges le curseur du seuil.
+
+Un bac signalé par un citoyen est ajouté à la tournée dès qu'il est rempli à 40 %.
+
+### Prévision améliorée
+Le modèle apprend le rythme de chaque heure (pointes du matin et du soir) et, quand il a assez de jours, le facteur du jour de la semaine. Il simule ensuite le remplissage heure par heure jusqu'à 100 %. Tant que l'historique est trop court, il retombe sur la droite simple. Le panneau de détail indique le modèle utilisé.
+
+### Détection d'anomalies
+| Anomalie | Règle |
+|---|---|
+| Capteur bloqué | 10 mesures consécutives identiques à 0,05 cm près |
+| Batterie faible | Tension sous 3,5 V |
+| Vidange sans camion | Chute de plus de 25 points depuis un bac rempli à moins de 60 % |
+
+Chaque nouvelle anomalie déclenche une alerte. Le simulateur en provoque de temps en temps pour la démonstration.
+
+### Alertes, son, notifications
+- **Bandeau animé** en haut de la carte quand un bac devient critique, qu'une anomalie apparaît ou qu'un citoyen signale un bac. Un clic ouvre le bac.
+- **Son**: activer « Son » dans le menu Affichage. Trois bips pour un bac critique, deux pour une anomalie.
+- **Notifications du navigateur**: activer « Notifications » dans le menu.
+- **Notifications sur téléphone**: installe l'application gratuite **ntfy** sur le téléphone, abonne-toi à un sujet de ton choix (par exemple `kokolita-lome-4821`), puis lance le logiciel avec ce sujet:
+  ```bat
+  set NTFY_TOPIC=kokolita-lome-4821
+  python -m smartwaste demo
+  ```
+  Choisis un nom difficile à deviner: toute personne qui le connaît peut lire les alertes.
+
+### Analyse (bouton en haut à droite)
+| Onglet | Contenu |
+|---|---|
+| Vue d'ensemble | Courbes de tous les bacs (survole la légende pour isoler une courbe), remplissage par zone, heures de pointe |
+| Classement | Les bacs qui se remplissent le plus vite, le plus lentement, les plus fiables |
+| Alertes | Anomalies actives et signalements citoyens |
+| Impact | Kilomètres, carburant, CO₂ et FCFA économisés, projection sur un an |
+| Export | CSV de l'état des bacs, CSV des mesures, rapport PDF |
+
+La **carte de chaleur** (menu Affichage, « Chaleur ») colore les zones qui se remplissent le plus vite.
+
+### Impact: les hypothèses
+Camion à 32 litres aux 100 km, gazole à 700 FCFA le litre, 2,68 kg de CO₂ par litre brûlé, vitesse moyenne 24 km/h, 4 minutes par arrêt. Ce sont des estimations raisonnables, pas des mesures. Elles se changent dans `src/smartwaste/config.py`. La projection annuelle suppose une tournée par jour.
+
+### Page citoyens
+L'adresse `/signaler.html` (par exemple <http://127.0.0.1:8000/signaler.html>) est un formulaire pour signaler un bac plein, qui déborde, ou un dépôt sauvage. Le bouton « Trouver le bac le plus proche » utilise la position du téléphone. Un signalement toutes les 30 secondes par appareil, pour limiter les abus.
+
+Pour l'ouvrir depuis un téléphone sur le même Wi-Fi:
+```bat
+python -m smartwaste demo --host 0.0.0.0
+```
+Puis, sur le téléphone, ouvre `http://ADRESSE-IP-DE-L-ORDINATEUR:8000/signaler.html`. Pour connaître l'adresse IP, tape `ipconfig` dans l'invite de commandes et lis « Adresse IPv4 ». Autorise Python dans le pare-feu Windows si Windows le demande.
+
+### Mode présentation
+Bouton **Présentation**: un scénario automatique de neuf étapes, avec légende animée, pour dérouler l'exposé: problème, capteur, message MQTT, Python, prévision, anomalies, tournée, gain, conclusion. Touches: flèches gauche et droite, espace pour la pause, Échap pour quitter.
+
+### Thème, langues, application installable
+- **Jour / nuit**: menu Affichage. Le fond de carte s'éclaircit aussi.
+- **FR / EN**: bouton dans le menu. Le choix est mémorisé.
+- **Application installable (PWA)**: dans Chrome ou Edge, le menu propose « Installer l'application ». Elle s'ouvre ensuite comme une application, sans barre d'adresse.
+- **Mobile**: le panneau principal devient une feuille que l'on tire vers le haut avec la poignée.
+
 ---
 
 ## 7. Brancher les vrais capteurs ESP32
@@ -319,7 +402,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-20 tests vérifient les calculs, la validation des messages et l'API. Ils doivent tous passer.
+30 tests vérifient les calculs, la validation des messages et l'API. Ils doivent tous passer.
 
 ---
 
@@ -331,7 +414,7 @@ kokolita/
 ├── start-demo.sh           Idem pour Mac et Linux
 ├── README.md               Ce document
 ├── data/
-│   └── bins.json           Les poubelles et le dépôt (noms, positions, tailles)
+│   └── bins.json           Les poubelles, dépôts et camions
 ├── docs/
 │   └── mqtt-contract.md    Format des messages, pour le membre ESP32
 ├── src/smartwaste/
@@ -340,13 +423,19 @@ kokolita/
 │   ├── collector.py        Reçoit, valide et interprète les messages MQTT
 │   ├── estimator.py        Distance en %, filtre, prévision de saturation
 │   ├── store.py            Historique dans SQLite
-│   ├── routing.py          Calcul des tournées
+│   ├── routing.py          Calcul des tournées (camions, dépôts, priorités, horaires)
+│   ├── roads.py            Tracé par les rues avec OSRM
+│   ├── report.py           Rapport PDF
 │   ├── api.py              Serveur web: les adresses /api/...
 │   └── simulator.py        Faux capteurs
 ├── web/
 │   ├── index.html          Structure de la page
 │   ├── style.css           Apparence et animations
-│   └── app.js              Carte, panneaux, tournée animée
+│   ├── app.js              Carte, camions 3D, rejeu, alertes, tournées
+│   ├── extra.js            Analyse, mode présentation, feuille mobile
+│   ├── i18n.js             Textes français et anglais
+│   ├── signaler.html       Page de signalement citoyen
+│   └── sw.js               Application installable (PWA)
 ├── tests/                  Tests automatiques
 ├── mosquitto/              Réglages du broker
 └── docker-compose.yml      Lance le broker avec Docker
@@ -362,6 +451,10 @@ Les adresses de l'API, testables dans le navigateur pendant que le logiciel tour
 | `/api/bins/lome-001/history` | L'historique d'une poubelle |
 | `/api/route?threshold=75` | Les tournées pour les poubelles au-dessus de 75 % |
 | `/api/feed` | Les derniers messages reçus |
+| `/api/events` | Alertes: bacs critiques, anomalies, signalements |
+| `/api/analytics` | Statistiques par bac, zone et heure |
+| `/api/reports` | Signalements citoyens (GET lire, POST envoyer) |
+| `/api/export/report.pdf` | Rapport PDF (aussi `bins.csv` et `readings.csv`) |
 | `/docs` | Documentation interactive générée automatiquement |
 
 ---
@@ -395,7 +488,8 @@ Le pourcentage affiché compare une tournée basée sur les mesures à une tourn
 
 - Les positions des poubelles et du dépôt sont indicatives.
 - Les distances de tournée sont des estimations (vol d'oiseau multiplié par 1,3). Le tracé sur la carte relie les arrêts en ligne droite, pas par les rues.
-- La prévision est linéaire: elle ne devine pas les pics (marchés, fêtes).
+- La prévision apprend les rythmes quotidiens, mais pas les événements exceptionnels (fêtes, marchés spéciaux).
+- Les notifications du navigateur et le son demandent que la page soit ouverte.
 - Mosquitto est configuré sans mot de passe, pour le développement seulement.
 - Le fond de carte demande internet. L'imagerie Esri est gratuite pour un usage non commercial avec mention de la source (affichée en bas à droite). Résolution variable selon les quartiers.
 - Les données du mode démo sont inventées.

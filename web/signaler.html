@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070d12">
+<title>Signaler un bac, Kokolita</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Public+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#070d12;--card:#101a22;--ink:#eaf2f6;--mute:#8fa1ae;--line:rgba(255,255,255,.12);--accent:#5ce1ff;--ok:#4ade9a}
+@media (prefers-color-scheme:light){:root{--bg:#eef3f6;--card:#fff;--ink:#0f1c2b;--mute:#5b6b7b;--line:rgba(15,28,43,.14);--accent:#0b7fa6}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;display:grid;place-items:start center;padding:28px 16px}
+main{width:min(520px,100%);animation:in .9s cubic-bezier(.16,1,.3,1)}@keyframes in{from{opacity:0;transform:translateY(24px)}}
+h1{font:800 34px/1.05 "Archivo",sans-serif;font-stretch:118%;letter-spacing:-.02em;margin:0 0 6px}p.lead{margin:0 0 22px;color:var(--mute)}
+form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:18px}
+label,legend{font-weight:600;font-size:14px}fieldset{border:0;padding:0;margin:0}
+select,textarea{width:100%;margin-top:8px;padding:13px;border-radius:9px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
+textarea{min-height:88px;resize:vertical}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips input{position:absolute;opacity:0}.chips span{display:inline-block;padding:10px 15px;border:1px solid var(--line);border-radius:99px;cursor:pointer;transition:all .25s}
+.chips input:checked+span{background:var(--accent);border-color:var(--accent);color:#04141a;font-weight:600}.chips input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+button{padding:15px;border:0;border-radius:10px;background:var(--accent);color:#04141a;font:700 17px "Archivo",sans-serif;cursor:pointer;transition:transform .2s}button:active{transform:scale(.98)}button:disabled{opacity:.5}
+.geo{background:transparent;color:var(--accent);border:1px solid var(--line);font:600 14px "Public Sans",sans-serif;padding:11px}
+#msg{min-height:22px;font-size:14px}.err{color:#ff6b78}
+.done{text-align:center;padding:34px 10px}.done svg{width:84px;height:84px}.done path{stroke:var(--ok);stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:d .9s .2s forwards}.done circle{stroke:var(--ok);stroke-width:4;fill:none;stroke-dasharray:260;stroke-dashoffset:260;animation:d 1s forwards}@keyframes d{to{stroke-dashoffset:0}}
+.lang{position:fixed;top:12px;right:14px;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:99px;padding:6px 12px;font:500 13px "Public Sans",sans-serif;width:auto}
+</style>
+</head>
+<body>
+<button class="lang" id="lang" type="button">EN</button>
+<main>
+  <h1 id="h"></h1><p class="lead" id="lead"></p>
+  <form id="f">
+    <div><label for="bin" id="l-bin"></label><select id="bin" required></select><button class="geo" id="geo" type="button" style="margin-top:8px;width:100%"></button></div>
+    <fieldset><legend id="l-kind"></legend><div class="chips" id="kinds"></div></fieldset>
+    <div><label for="note" id="l-note"></label><textarea id="note" maxlength="280"></textarea></div>
+    <button id="go" type="submit"></button><div id="msg" role="status"></div>
+  </form>
+  <div class="done" id="done" hidden><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38"/><path d="M26 44l11 11 22-24"/></svg><h2 id="thx"></h2><p class="lead" id="thx2"></p></div>
+</main>
+<script>
+const L={fr:{h:'Signaler un bac',lead:'Un bac plein ou qui déborde? Dites-le en 10 secondes.',bin:'Quel bac?',kind:'Que se passe-t-il?',note:'Précisions (facultatif)',go:'Envoyer le signalement',geo:'Trouver le bac le plus proche',wait:'Envoi…',thx:'Merci!',thx2:'L’équipe de collecte est prévenue.',rate:'Un signalement toutes les 30 secondes, réessayez plus tard.',fail:'Envoi impossible, réessayez.',kinds:{plein:'Bac plein',debordement:'Il déborde',depot_sauvage:'Dépôt sauvage',autre:'Autre'},nogeo:'Position indisponible.'},
+en:{h:'Report a bin',lead:'Full or overflowing bin? Tell us in 10 seconds.',bin:'Which bin?',kind:'What is happening?',note:'Details (optional)',go:'Send report',geo:'Find the nearest bin',wait:'Sending…',thx:'Thank you!',thx2:'The collection team has been notified.',rate:'One report every 30 seconds, try again later.',fail:'Could not send, please retry.',kinds:{plein:'Bin full',debordement:'Overflowing',depot_sauvage:'Illegal dumping',autre:'Other'},nogeo:'Location unavailable.'}};
+let lang=(navigator.language||'fr').slice(0,2)==='en'?'en':'fr',bins=[];
+const $=(i)=>document.getElementById(i);
+function paint(){const t=L[lang];document.documentElement.lang=lang;$('h').textContent=t.h;$('lead').textContent=t.lead;$('l-bin').textContent=t.bin;$('l-kind').textContent=t.kind;$('l-note').textContent=t.note;$('go').textContent=t.go;$('geo').textContent=t.geo;$('lang').textContent=lang==='fr'?'EN':'FR';$('thx').textContent=t.thx;$('thx2').textContent=t.thx2;
+ const cur=document.querySelector('input[name=k]:checked');const v=cur?cur.value:'plein';
+ $('kinds').innerHTML=Object.entries(t.kinds).map(([k,n])=>`<label><input type="radio" name="k" value="${k}" ${k===v?'checked':''}><span>${n}</span></label>`).join('');
+ const sel=$('bin').value;$('bin').innerHTML=bins.map(b=>`<option value="${b.id}">${b.name}</option>`).join('');if(sel)$('bin').value=sel;}
+$('lang').onclick=()=>{lang=lang==='fr'?'en':'fr';paint()};
+fetch('/api/bins').then(r=>r.json()).then(d=>{bins=d.bins.sort((a,b)=>a.name.localeCompare(b.name));paint()});paint();
+const hav=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*6371*Math.asin(Math.sqrt(x))};
+$('geo').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{const n=bins.reduce((m,b)=>hav(p.coords.latitude,p.coords.longitude,b.lat,b.lon)<hav(p.coords.latitude,p.coords.longitude,m.lat,m.lon)?b:m);$('bin').value=n.id},()=>{$('msg').textContent=L[lang].nogeo}):0;
+$('f').onsubmit=async(e)=>{e.preventDefault();const t=L[lang],b=$('go');b.disabled=true;b.textContent=t.wait;$('msg').textContent='';$('msg').className='';
+ try{const r=await fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bin_id:$('bin').value,kind:document.querySelector('input[name=k]:checked').value,message:$('note').value})});
+  if(r.ok){$('f').hidden=true;$('done').hidden=false}else{$('msg').className='err';$('msg').textContent=r.status===429?t.rate:t.fail}}catch{$('msg').className='err';$('msg').textContent=t.fail}
+ b.disabled=false;b.textContent=t.go};
+</script>
+</body>
+</html>

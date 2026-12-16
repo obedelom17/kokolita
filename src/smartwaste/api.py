@@ -1,38 +1,51 @@
 from __future__ import annotations
 
+import csv
+import io
 import json
 import logging
 import threading
+import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 from .collector import Collector
 from .config import ROOT, Settings
+from .report import build_pdf
+from .roads import add_roads
 from .routing import Point, plan
 from .simulator import Fleet
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+WARMUP_TICKS, TICK_SPEED = 110, 900.0
+
+
+class ReportIn(BaseModel):
+    bin_id: str
+    kind: str
+    message: str = Field("", max_length=280)
 
 
 def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> FastAPI:
     settings = settings or Settings()
     collector = Collector(settings)
-
     stop = threading.Event()
 
     def feed_demo() -> None:
-        fleet = Fleet(collector.bins, settings.full_cm)
+        fleet = Fleet(collector.bins, settings.full_cm, start_ts=time.time() - WARMUP_TICKS * TICK_SPEED)
 
         def push(msgs):
             for bid, payload in msgs:
                 collector.handle(f"{settings.topic_root}/bins/{bid}/telemetry", json.dumps(payload).encode())
 
-        for _ in range(40):            # préchauffage: historique immédiat pour les prévisions
-            push(fleet.tick(1.0, 900.0))
+        for _ in range(WARMUP_TICKS):            # historique de 27 h simulées dès le démarrage
+            push(fleet.tick(1.0, TICK_SPEED))
         while not stop.wait(1.0):
-            push(fleet.tick(1.0, 900.0))
+            push(fleet.tick(1.0, TICK_SPEED))
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -44,12 +57,22 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
         stop.set()
         collector.stop()
 
-    app = FastAPI(title="Kokolita", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Kokolita", version="0.2.0", lifespan=lifespan)
     app.state.collector = collector
+
+    def compute_plan(threshold: float, start_hour: float, trucks: int | None):
+        snap = [b for b in collector.snapshot() if b["fill_pct"] is not None]
+        pts = [Point(b["id"], b["name"], b["lat"], b["lon"], b["liters"], b["fill_pct"], b["priority"],
+                     tuple(b["window"]) if b["window"] else None, b["reports"] > 0) for b in snap]
+        todo = [p for p in pts if p.fill_pct >= threshold or (p.reported and p.fill_pct >= 40)]
+        return plan(collector.depots, collector.fleet, todo, pts, start_hour=start_hour, trucks=trucks,
+                    speed_kmh=settings.speed_kmh, service_min=settings.service_min,
+                    fuel_l_per_100km=settings.fuel_l_per_100km, fcfa_per_l=settings.diesel_fcfa_per_l,
+                    co2_kg_per_l=settings.co2_kg_per_l)
 
     @app.get("/api/bins")
     def bins():
-        return {"depot": collector.depot, "bins": collector.snapshot()}
+        return {"depot": collector.depot, "depots": collector.depots, "fleet": collector.fleet, "bins": collector.snapshot()}
 
     @app.get("/api/bins/{bin_id}/history")
     def history(bin_id: str, limit: int = Query(120, ge=2, le=1000)):
@@ -57,29 +80,69 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
             raise HTTPException(404, "Bac inconnu")
         return {"bin_id": bin_id, "points": collector.store.series(bin_id, limit)}
 
-    @app.get("/api/route")
-    def route(
-        threshold: float = Query(settings.collect_threshold, ge=0, le=100),
-        capacity: int = Query(settings.truck_capacity_l, ge=100),
-    ):
-        known = [b for b in collector.snapshot() if b["fill_pct"] is not None]
-        pts = [Point(b["id"], b["name"], b["lat"], b["lon"], b["liters"], b["fill_pct"]) for b in known]
-        todo = [p for p in pts if p.fill_pct >= threshold]
-        depot = (collector.depot["lat"], collector.depot["lon"])
-        return plan(depot, todo, pts, capacity)
-
     @app.get("/api/histories")
-    def histories(limit: int = Query(40, ge=2, le=300)):
+    def histories(limit: int = Query(40, ge=2, le=600)):
         return {bid: collector.store.series(bid, limit) for bid in collector.bins}
+
+    @app.get("/api/route")
+    def route(threshold: float = Query(settings.collect_threshold, ge=0, le=100),
+              start_hour: float = Query(5.0, ge=0, lt=24), trucks: int = Query(0, ge=0, le=12), roads: int = Query(0, ge=0, le=1)):
+        result = compute_plan(threshold, start_hour, trucks or None)
+        return add_roads(settings.osrm_url, result) if roads else result
 
     @app.get("/api/feed")
     def feed(since: int = Query(0, ge=0)):
         return {"messages": collector.feed_since(since)}
 
+    @app.get("/api/events")
+    def events(since: int = Query(0, ge=0)):
+        return {"events": collector.events_since(since)}
+
+    @app.get("/api/analytics")
+    def analytics():
+        return collector.analytics()
+
+    @app.get("/api/reports")
+    def reports():
+        return {"reports": collector.store.recent_reports(30)}
+
+    @app.post("/api/reports")
+    def post_report(body: ReportIn, request: Request):
+        client = request.client.host if request.client else "?"
+        res = collector.add_report(body.bin_id, body.kind, body.message, client)
+        if res == "rate":
+            raise HTTPException(429, "Un signalement toutes les 30 secondes")
+        if res != "ok":
+            raise HTTPException(422, "Signalement invalide")
+        return {"ok": True}
+
+    @app.get("/api/export/bins.csv")
+    def export_bins():
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["id", "nom", "zone", "remplissage_pct", "litres", "etat", "prevision_h", "batterie_v", "signalements_24h"])
+        for b in collector.snapshot():
+            w.writerow([b["id"], b["name"], b["zone"], b["fill_pct"], b["liters"], b["status"], b["eta_h"], b["battery_v"], b["reports"]])
+        return Response(buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="kokolita-bacs.csv"'})
+
+    @app.get("/api/export/readings.csv")
+    def export_readings(hours: float = Query(24, gt=0, le=720)):
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["bac", "horodatage_unix", "distance_cm", "remplissage_pct", "batterie_v"])
+        w.writerows(collector.store.all_readings(hours))
+        return Response(buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="kokolita-mesures.csv"'})
+
+    @app.get("/api/export/report.pdf")
+    def export_pdf(threshold: float = Query(settings.collect_threshold, ge=0, le=100)):
+        pdf = build_pdf(collector.snapshot(), compute_plan(threshold, 5.0, None), collector.analytics(), threshold)
+        return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="kokolita-rapport.pdf"'})
+
     @app.get("/api/meta")
     def meta():
         return {"mode": "demo" if settings.demo else "live", "mqtt_connected": collector.connected,
-                "broker": f"{settings.mqtt_host}:{settings.mqtt_port}"}
+                "broker": f"{settings.mqtt_host}:{settings.mqtt_port}", "ntfy": bool(settings.ntfy_topic),
+                "costs": {"fuel_l_per_100km": settings.fuel_l_per_100km, "fcfa_per_l": settings.diesel_fcfa_per_l, "co2_kg_per_l": settings.co2_kg_per_l}}
 
     @app.get("/api/health")
     def health():

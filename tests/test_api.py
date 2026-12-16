@@ -64,6 +64,7 @@ def test_feed_and_meta(client):
     assert [m["bin_id"] for m in msgs] == ["lome-003", "lome-004"]
     assert client.get(f"/api/feed?since={msgs[0]['seq']}").json()["messages"][0]["bin_id"] == "lome-004"
     assert client.get("/api/meta").json()["mode"] == "live"
+    assert client.get("/api/events?since=0").status_code == 200
 
 
 def test_simulated_messages_are_accepted(client):
@@ -79,3 +80,44 @@ def test_histories(client):
         publish(client, "lome-001", d)
     h = client.get("/api/histories?limit=10").json()
     assert len(h) == 12 and len(h["lome-001"]) == 3 and h["lome-002"] == []
+
+
+def test_critical_event_and_anomaly(client):
+    for _ in range(3):
+        publish(client, "lome-001", 20)
+    kinds = [e["kind"] for e in client.get("/api/events?since=0").json()["events"]]
+    assert "critical" in kinds
+
+
+def test_stuck_sensor_and_battery_anomaly(client):
+    c = client.app.state.collector
+    for _ in range(12):
+        c.handle("smartwaste/bins/lome-002/telemetry", json.dumps({"distance_cm": 70.0, "battery_v": 3.4}).encode())
+    types = {a["type"] for a in client.get("/api/analytics").json()["anomalies"]}
+    assert {"bloque", "batterie"} <= types
+
+
+def test_reports_rate_limited(client):
+    body = {"bin_id": "lome-003", "kind": "plein", "message": "debordement"}
+    assert client.post("/api/reports", json=body).status_code == 200
+    assert client.post("/api/reports", json=body).status_code == 429
+    assert client.post("/api/reports", json={"bin_id": "zzz", "kind": "plein"}).status_code in (422, 429)
+    b = next(x for x in client.get("/api/bins").json()["bins"] if x["id"] == "lome-003")
+    assert b["reports"] == 1
+
+
+def test_exports(client):
+    for d in (60, 55, 50):
+        publish(client, "lome-001", d)
+    assert client.get("/api/export/bins.csv").text.startswith("id,nom")
+    assert "lome-001" in client.get("/api/export/readings.csv").text
+    pdf = client.get("/api/export/report.pdf")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+
+
+def test_route_params(client):
+    for d in (20, 20, 20):
+        publish(client, "lome-001", d)
+        publish(client, "lome-009", 20)
+    r = client.get("/api/route?threshold=70&start_hour=23&trucks=2&roads=0").json()
+    assert r["bins_collected"] == 2 and r["impact"]["saved_fcfa"] >= 0 and r["trips"][0]["truck_name"]

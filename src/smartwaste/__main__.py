@@ -12,6 +12,7 @@ def main() -> None:
     ap.add_argument("mode", choices=["demo", "live"],
                     help="demo: capteurs simulés intégrés, sans broker. live: lit les capteurs via MQTT.")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 pour ouvrir l'application aux téléphones du même réseau")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
 
@@ -22,7 +23,7 @@ def main() -> None:
     print(f"Kokolita démarre en mode {args.mode}. Ouvre {url}  (Ctrl+C pour arrêter)")
 
     import uvicorn
-    uvicorn.run("smartwaste.api:app", host="127.0.0.1", port=args.port, log_level="warning")
+    uvicorn.run("smartwaste.api:app", host=args.host, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

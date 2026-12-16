@@ -1,17 +1,25 @@
 {
-  "depot": {"name": "Dépôt municipal (position indicative)", "lat": 6.2050, "lon": 1.2300},
+  "depots": [
+    {"id": "nord", "name": "Dépôt Nord (position indicative)", "lat": 6.2050, "lon": 1.2300},
+    {"id": "port", "name": "Dépôt Port (position indicative)", "lat": 6.1400, "lon": 1.2750}
+  ],
+  "fleet": [
+    {"id": "b1", "name": "Benne 1", "capacity_l": 4000, "depot": "nord"},
+    {"id": "b2", "name": "Benne 2", "capacity_l": 2500, "depot": "nord"},
+    {"id": "b3", "name": "Benne 3", "capacity_l": 3000, "depot": "port"}
+  ],
   "bins": [
-    {"id": "lome-001", "name": "Grand Marché", "lat": 6.1283, "lon": 1.2146, "volume_l": 1100, "height_cm": 135},
-    {"id": "lome-002", "name": "Port autonome", "lat": 6.1355, "lon": 1.2880, "volume_l": 1100, "height_cm": 135},
-    {"id": "lome-003", "name": "Boulevard du 13 Janvier", "lat": 6.1330, "lon": 1.2260, "volume_l": 660, "height_cm": 125},
-    {"id": "lome-004", "name": "Tokoin", "lat": 6.1500, "lon": 1.2200, "volume_l": 660, "height_cm": 125},
-    {"id": "lome-005", "name": "Université de Lomé", "lat": 6.1755, "lon": 1.2135, "volume_l": 1100, "height_cm": 135},
-    {"id": "lome-006", "name": "Aéroport", "lat": 6.1656, "lon": 1.2544, "volume_l": 660, "height_cm": 125},
-    {"id": "lome-007", "name": "Bè", "lat": 6.1357, "lon": 1.2441, "volume_l": 660, "height_cm": 125},
-    {"id": "lome-008", "name": "Adidogomé", "lat": 6.1845, "lon": 1.1880, "volume_l": 660, "height_cm": 125},
-    {"id": "lome-009", "name": "Agoè", "lat": 6.2300, "lon": 1.2140, "volume_l": 1100, "height_cm": 135},
-    {"id": "lome-010", "name": "Hédzranawoé", "lat": 6.1500, "lon": 1.2350, "volume_l": 240, "height_cm": 105},
-    {"id": "lome-011", "name": "Djidjolé", "lat": 6.1650, "lon": 1.2050, "volume_l": 240, "height_cm": 105},
-    {"id": "lome-012", "name": "Kodjoviakopé", "lat": 6.1330, "lon": 1.1990, "volume_l": 660, "height_cm": 125}
+    {"id": "lome-001", "name": "Grand Marché", "zone": "Centre", "priority": 1, "window": [20, 6], "lat": 6.1283, "lon": 1.2146, "volume_l": 1100, "height_cm": 135},
+    {"id": "lome-002", "name": "Port autonome", "zone": "Est", "lat": 6.1355, "lon": 1.2880, "volume_l": 1100, "height_cm": 135},
+    {"id": "lome-003", "name": "Boulevard du 13 Janvier", "zone": "Centre", "lat": 6.1330, "lon": 1.2260, "volume_l": 660, "height_cm": 125},
+    {"id": "lome-004", "name": "CHU Tokoin", "zone": "Centre", "priority": 2, "lat": 6.1500, "lon": 1.2200, "volume_l": 660, "height_cm": 125},
+    {"id": "lome-005", "name": "Université de Lomé", "zone": "Nord", "lat": 6.1755, "lon": 1.2135, "volume_l": 1100, "height_cm": 135},
+    {"id": "lome-006", "name": "Aéroport", "zone": "Est", "window": [22, 6], "lat": 6.1656, "lon": 1.2544, "volume_l": 660, "height_cm": 125},
+    {"id": "lome-007", "name": "Bè", "zone": "Est", "lat": 6.1357, "lon": 1.2441, "volume_l": 660, "height_cm": 125},
+    {"id": "lome-008", "name": "Adidogomé", "zone": "Ouest", "lat": 6.1845, "lon": 1.1880, "volume_l": 660, "height_cm": 125},
+    {"id": "lome-009", "name": "Agoè", "zone": "Nord", "lat": 6.2300, "lon": 1.2140, "volume_l": 1100, "height_cm": 135},
+    {"id": "lome-010", "name": "Hédzranawoé", "zone": "Centre", "lat": 6.1500, "lon": 1.2350, "volume_l": 240, "height_cm": 105},
+    {"id": "lome-011", "name": "Djidjolé", "zone": "Ouest", "lat": 6.1650, "lon": 1.2050, "volume_l": 240, "height_cm": 105},
+    {"id": "lome-012", "name": "Kodjoviakopé", "zone": "Ouest", "lat": 6.1330, "lon": 1.1990, "volume_l": 660, "height_cm": 125}
   ]
 }

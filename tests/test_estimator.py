@@ -1,4 +1,4 @@
-from smartwaste.estimator import fill_pct, hours_to_full, smooth
+from smartwaste.estimator import fill_pct, hours_to_full, hours_to_full_seasonal, smooth
 
 
 def test_fill_bounds():
@@ -28,3 +28,17 @@ def test_eta_ignores_data_before_emptying():
 def test_eta_none_when_flat_or_short():
     assert hours_to_full([(i * 3600.0, 40.0) for i in range(8)]) is None
     assert hours_to_full([(0.0, 10.0), (3600.0, 20.0)]) is None
+
+
+def test_seasonal_forecast_uses_daily_rhythm():
+    # Remplissage nul la nuit, rapide en journée: la prévision saisonnière dépasse la prévision linéaire.
+    series, f, t = [], 10.0, 0.0
+    for k in range(0, 24 * 4):
+        hour = (k // 4) % 24
+        series.append((t, f))
+        f += 4.0 / 4 if 8 <= hour < 20 else 0.1 / 4
+        t += 900
+        if f > 95:
+            f = 10.0
+    eta = hours_to_full_seasonal(series)
+    assert eta is not None and eta > 0

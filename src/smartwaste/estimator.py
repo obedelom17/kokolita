@@ -45,3 +45,53 @@ def hours_to_full(series: list[tuple[float, float]]) -> float | None:
     if slope < MIN_SLOPE:
         return None
     return max(0.0, (100.0 - ys[-1]) / slope)
+
+
+# ---------- Rythmes saisonniers ----------
+import time as _time
+
+
+def hourly_profile(series: list[tuple[float, float]]):
+    """Cumuls (variation, durée) par heure du jour et par jour de semaine, hors vidanges."""
+    hours: dict[int, list[float]] = {}
+    days: dict[int, list[float]] = {}
+    for (t0, f0), (t1, f1) in zip(series, series[1:]):
+        dt = (t1 - t0) / 3600.0
+        d = f1 - f0
+        if dt <= 0 or dt > 6 or d < -EMPTYING_DROP:
+            continue
+        tm = _time.gmtime((t0 + t1) / 2)
+        a = hours.setdefault(tm.tm_hour, [0.0, 0.0]); a[0] += d; a[1] += dt
+        b = days.setdefault(tm.tm_wday, [0.0, 0.0]); b[0] += d; b[1] += dt
+    return hours, days
+
+
+def mean_rate(series: list[tuple[float, float]]) -> float | None:
+    hours, _ = hourly_profile(series)
+    dt = sum(a[1] for a in hours.values())
+    return sum(a[0] for a in hours.values()) / dt if dt > 0.5 else None
+
+
+def hours_to_full_seasonal(series: list[tuple[float, float]]) -> float | None:
+    """Prévision qui apprend le rythme de chaque heure (et le facteur du jour de semaine si assez de jours)."""
+    hours, days = hourly_profile(series)
+    rates = {h: a[0] / a[1] for h, a in hours.items() if a[1] >= 0.4}
+    if len(rates) < 6:
+        return None
+    total_dt = sum(a[1] for a in hours.values())
+    g = sum(a[0] for a in hours.values()) / total_dt
+    if g < MIN_SLOPE:
+        return None
+    wfac = {}
+    if len(days) >= 2:
+        wfac = {w: (b[0] / b[1]) / g for w, b in days.items() if b[1] >= 3}
+    fill, t, elapsed, step = series[-1][1], series[-1][0], 0.0, 1 / 6
+    while elapsed < 96:
+        tm = _time.gmtime(t)
+        r = max(0.0, rates.get(tm.tm_hour, g) * wfac.get(tm.tm_wday, 1.0))
+        fill += r * step
+        t += step * 3600
+        elapsed += step
+        if fill >= 100:
+            return elapsed
+    return None
