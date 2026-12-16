@@ -461,7 +461,8 @@ function alertText(ev) {
 }
 function showAlert(ev) {
   const box = $('#alerts'), el = document.createElement('div');
-  el.className = `alert ${ev.kind}`; const txt = alertText(ev);
+  const txt = alertText(ev); if ([...box.children].some((c) => c.textContent === txt)) return;
+  el.className = `alert ${ev.kind}`;
   el.innerHTML = '<b></b>'; el.firstChild.textContent = txt;
   el.addEventListener('click', () => { select(ev.bin_id); dismiss(); });
   box.prepend(el); while (box.children.length > 3) box.lastChild.remove();
@@ -580,7 +581,7 @@ async function boot() {
   let skip; const skipped = new Promise((r) => { skip = r; });
   curtain.addEventListener('click', () => skip());
   const minTime = REDUCE ? Promise.resolve() : Promise.race([new Promise((r) => setTimeout(r, 3000)), skipped]);
-  const loaded = new Promise((r) => (map.loaded() ? r() : map.once('load', r)));
+  const loaded = Promise.race([new Promise((r) => (map.loaded() ? r() : map.once('load', r))), new Promise((r) => setTimeout(r, 7000))]);
   const first = refresh();
   await Promise.all([minTime, loaded, first]);
   setTheme(state.light);

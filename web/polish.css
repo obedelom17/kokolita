@@ -1,0 +1,40 @@
+/* Kokolita — couche de finition: verre, lumière, mouvement */
+:root { --glow: 92, 225, 255; --ease: cubic-bezier(.22, 1, .36, 1); }
+.haze { background: radial-gradient(60% 50% at 18% 12%, rgba(var(--glow), .16), transparent 70%), radial-gradient(50% 45% at 88% 90%, rgba(255, 140, 60, .10), transparent 70%); animation: aurora 18s ease-in-out infinite alternate; }
+@keyframes aurora { to { transform: translate3d(2%, -2%, 0) scale(1.08); opacity: .85; } }
+.panel { background: linear-gradient(160deg, rgba(var(--bg), .78), rgba(var(--bg), .58)); backdrop-filter: blur(22px) saturate(160%); border: 1px solid rgba(var(--fg), .10); box-shadow: 0 24px 60px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(var(--fg), .08); transition: box-shadow .4s var(--ease), border-color .4s var(--ease); }
+.panel:hover { border-color: rgba(var(--glow), .28); box-shadow: 0 28px 70px rgba(0, 0, 0, .5), 0 0 0 1px rgba(var(--glow), .10), inset 0 1px 0 rgba(var(--fg), .1); }
+.brandbar .mark { filter: drop-shadow(0 0 8px rgba(var(--glow), .7)); animation: bob 4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-2px) rotate(-3deg); } }
+.chain { background: rgba(var(--bg), .6); backdrop-filter: blur(18px); border: 1px solid rgba(var(--fg), .1); }
+.chain .wire { background: repeating-linear-gradient(90deg, rgba(var(--glow), .8) 0 6px, transparent 6px 12px); background-size: 12px 1px; animation: flow 1s linear infinite; height: 1px; opacity: .6; }
+@keyframes flow { to { background-position: 12px 0; } }
+.tools button, .tools .menu > button, .actions button, .rp-btn, .cap-ctl button { transition: transform .25s var(--ease), box-shadow .25s, background .25s, border-color .25s; }
+.tools button:hover, .actions button:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(var(--glow), .22); }
+.tools button:active, .actions button:active { transform: translateY(0) scale(.97); }
+.planner .go, .actions .go, button.primary, #plan { position: relative; overflow: hidden; background: linear-gradient(135deg, #5ce1ff, #3fb6ff 55%, #5ce1ff); background-size: 200% 100%; box-shadow: 0 10px 26px rgba(var(--glow), .35); transition: transform .25s var(--ease), box-shadow .25s, background-position .6s; }
+.planner .go:hover, #plan:hover { background-position: 100% 0; transform: translateY(-2px); box-shadow: 0 14px 34px rgba(var(--glow), .5); }
+.planner .go::after, #plan::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%); transform: translateX(-120%); animation: sheen 3.6s ease-in-out infinite; }
+@keyframes sheen { 55%, 100% { transform: translateX(120%); } }
+.overview .num { font-variant-numeric: tabular-nums; text-shadow: 0 0 24px rgba(var(--glow), .35); }
+.overview .num, .overview .fig { min-width: 0; overflow: visible; }
+.overview .legend span, .overview .badges span { transition: transform .2s; } .overview .legend span:hover { transform: translateY(-1px); }
+.row { position: relative; border-radius: 10px; transition: background .25s, transform .3s var(--ease); }
+.row:hover { background: rgba(var(--glow), .07); transform: translateX(4px); }
+.row .dist i, .row .gauge i { transition: width 1.4s var(--ease); background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); background-size: 60px 100%; background-repeat: no-repeat; animation: bar 2.6s linear infinite; }
+@keyframes bar { from { background-position: -60px 0; } to { background-position: 260px 0; } }
+input[type=range]::-webkit-slider-thumb { box-shadow: 0 0 0 5px rgba(var(--glow), .2), 0 0 18px rgba(var(--glow), .7); transition: box-shadow .25s; }
+input[type=range]:active::-webkit-slider-thumb { box-shadow: 0 0 0 9px rgba(var(--glow), .25), 0 0 26px rgba(var(--glow), .9); }
+.pin { animation: hover 3.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.4s); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .5)); }
+@keyframes hover { 50% { translate: 0 -3px; } }
+.pin .pct { box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+.alerts { top: 76px; left: 50%; translate: -50% 0; }
+.alert { backdrop-filter: blur(16px); animation: drop .6s var(--ease) both; box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 0 26px color-mix(in srgb, var(--k) 30%, transparent); }
+@keyframes drop { from { opacity: 0; transform: translateY(-16px) scale(.96); } }
+.replay { backdrop-filter: blur(18px); }
+.feed .row, .feed li { animation: slide .5s var(--ease) both; }
+@keyframes slide { from { opacity: 0; transform: translateX(14px); } }
+.rv { animation-timing-function: var(--ease) !important; }
+::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: rgba(var(--fg), .18); border-radius: 8px; } ::-webkit-scrollbar-thumb:hover { background: rgba(var(--glow), .5); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
