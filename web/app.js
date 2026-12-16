@@ -55,7 +55,8 @@ map.on('load', () => {
   Trucks.init();
 });
 map.on('click', () => select(null));
-map.on('mousemove', (e) => { $('#c-lat').textContent = e.lngLat.lat.toFixed(5); $('#c-lon').textContent = e.lngLat.lng.toFixed(5); });
+map.on('move', () => { if (state.mouse) return; const c = map.getCenter(); $('#c-lat').textContent = c.lat.toFixed(5); $('#c-lon').textContent = c.lng.toFixed(5); });
+map.on('mousemove', (e) => { state.mouse = true; $('#c-lat').textContent = e.lngLat.lat.toFixed(5); $('#c-lon').textContent = e.lngLat.lng.toFixed(5); });
 map.on('move', () => { $('#c-z').textContent = map.getZoom().toFixed(1); $('#c-p').textContent = `${Math.round(map.getPitch())}°`; $('#c-b').textContent = `${Math.round((map.getBearing() + 360) % 360)}°`; });
 map.on('movestart', (e) => { if (e.originalEvent) stopOrbit(); });
 map.on('moveend', () => { if (orbiting) orbitStep(); });
@@ -188,7 +189,7 @@ async function setReplay(v) {
   replay.T = replay.tmin + (v / 1000) * (replay.tmax - replay.tmin);
   $('#replay').classList.toggle('on', replay.on);
   const h = (replay.tmax - replay.T) / 3600;
-  $('#rp-t').textContent = replay.on ? `${new Date(replay.T * 1000).toISOString().slice(11, 16)} (−${fmt(h)} h)` : t('rp_live');
+  $('#rp-live').hidden = !replay.on; $('#rp-t').textContent = replay.on ? `${new Date(replay.T * 1000).toISOString().slice(11, 16)} (−${fmt(h)} h)` : (LANG === 'fr' ? 'Direct' : 'Live');
   pollMeta(); renderAll();
 }
 function stopReplayPlay() { replay.play = false; cancelAnimationFrame(replay.raf); }
@@ -384,7 +385,7 @@ async function planRoute() {
   const trips = r.trips.map((tr, i) => {
     const cs = tr.geometry || [[tr.depot.lon, tr.depot.lat], ...tr.stops.map((s) => [s.lon, s.lat]), [tr.depot.lon, tr.depot.lat]];
     const ct = cum(cs);
-    return { cs, ct, len: ct[ct.length - 1], color: PALETTE[state.fleetIdx ? state.fleetIdx(tr.truck_id) % PALETTE.length : i % PALETTE.length], tr, trail: [], hd: 0 };
+    return { cs, ct, len: ct[ct.length - 1], color: PALETTE[state.fleetIdx ? state.fleetIdx(tr.truck_id) % PALETTE.length : i % PALETTE.length], tr, trail: [], hd: 0, per: Math.max(16000, Math.min(60000, (ct[ct.length - 1] * 111000 / 1200) * 1000)) };
   });
   trips.forEach((tp) => tp.tr.stops.forEach((s) => {
     const el = document.createElement('div'); el.className = 'stop'; el.style.setProperty('--i', s.rank); el.style.boxShadow = `0 0 0 4px ${tp.color}66, 0 6px 18px rgba(0,0,0,.5)`; el.textContent = s.rank;
@@ -410,10 +411,15 @@ async function planRoute() {
     const k = Math.max(0, Math.min(1, (now - t0) / drawMs)), e = 1 - Math.pow(1 - k, 3);
     if (!drawn) { route.setData({ type: 'FeatureCollection', features: trips.map((tp) => ({ type: 'Feature', properties: { color: tp.color }, geometry: { type: 'LineString', coordinates: upTo(tp.cs, tp.ct, tp.len * e) } })) }); drawn = k >= 1; }
     if (k >= 1 && !REDUCE) {
-      const u = ((now - t0 - drawMs) % per) / per, list = [], feats = [];
+      const list = [], feats = [];
       trips.forEach((tp) => {
+        const u = ((now - t0 - drawMs) % tp.per) / tp.per;
         const p = upTo(tp.cs, tp.ct, tp.len * u), head = p[p.length - 1], prev = p[p.length - 2];
-        if (prev && (head[0] !== prev[0] || head[1] !== prev[1])) tp.hd = Math.atan2((head[0] - prev[0]) * Math.cos((head[1] * Math.PI) / 180), head[1] - prev[1]);
+        const ah = upTo(tp.cs, tp.ct, Math.min(tp.len, tp.len * u + 0.0003)), a2 = ah[ah.length - 1];
+        if (a2[0] !== head[0] || a2[1] !== head[1]) {
+          const want = Math.atan2((a2[0] - head[0]) * Math.cos((head[1] * Math.PI) / 180), a2[1] - head[1]);
+          if (u < 0.01) tp.hd = want; else { let dl = want - tp.hd; dl = Math.atan2(Math.sin(dl), Math.cos(dl)); tp.hd += dl * 0.1; }
+        }
         list.push({ lng: head[0], lat: head[1], heading: tp.hd, color: tp.color });
         tp.trail.push(head); if (tp.trail.length > 30) tp.trail.shift();
         if (u < 0.01) tp.trail = [head];
@@ -543,6 +549,7 @@ onClick('#t-heat', (on) => { state.heat = on; map.setPaintProperty('heat', 'heat
 onClick('#t-sound', (on) => { state.sound = on; if (on) beep('report'); });
 onClick('#t-notif', async (on) => { state.notif = on; if (on && 'Notification' in window && Notification.permission === 'default') { const p = await Notification.requestPermission(); if (p !== 'granted') { state.notif = false; toggle($('#t-notif'), false); } } });
 function setTheme(light) {
+  light = false;
   state.light = light; document.documentElement.dataset.theme = light ? 'light' : '';
   try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) { /* ignoré */ }
   if (map.getLayer('sat')) map.setPaintProperty('sat', 'raster-brightness-max', light ? 1 : 0.86);
@@ -574,7 +581,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') select(null); });
 
 /* ---------- Ouverture ---------- */
 async function boot() {
-  try { if ((localStorage.getItem('theme') || '') === 'light') state.light = true; } catch (e) { /* ignoré */ }
+  state.light = false;
   applyI18n(); $('#b-lang').textContent = LANG === 'fr' ? 'EN' : 'FR';
   $('#word').innerHTML = [...'Kokolita'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('');
   const curtain = $('#curtain');

@@ -1,4 +1,4 @@
-const CACHE = 'kokolita-v4';
+const CACHE = 'kokolita-v5';
 const SHELL = ['/', '/style.css', '/polish.css', '/i18n.js', '/app.js', '/extra.js', '/manifest.webmanifest', '/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
