@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import logging
+import secrets
 import threading
 import time
 from contextlib import asynccontextmanager
@@ -28,6 +29,14 @@ class ReportIn(BaseModel):
     bin_id: str
     kind: str
     message: str = Field("", max_length=280)
+
+
+def smooth(rows, w: int = 5):
+    """Médiane glissante: retire les échos parasites de la courbe d'historique."""
+    if len(rows) < w:
+        return rows
+    h = w // 2
+    return [(ts, sorted(r[1] for r in rows[max(0, i - h): i + h + 1])[len(rows[max(0, i - h): i + h + 1]) // 2]) for i, (ts, _v) in enumerate(rows)]
 
 
 def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> FastAPI:
@@ -70,6 +79,18 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
                     fuel_l_per_100km=settings.fuel_l_per_100km, fcfa_per_l=settings.diesel_fcfa_per_l,
                     co2_kg_per_l=settings.co2_kg_per_l)
 
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        path, key = request.url.path, settings.admin_key
+        sensitive = path.startswith("/api/route") or path.startswith("/api/analytics") or (path == "/api/reports" and request.method == "GET")
+        if key and sensitive and not secrets.compare_digest(request.headers.get("x-api-key", ""), key):
+            return Response("Clé agent requise", status_code=401)
+        return await call_next(request)
+
+    @app.get("/api/contact")
+    def contact():
+        return {"whatsapp": settings.whatsapp, "sms": settings.sms, "auth": bool(settings.admin_key)}
+
     @app.get("/api/bins")
     def bins():
         return {"depot": collector.depot, "depots": collector.depots, "fleet": collector.fleet, "bins": collector.snapshot()}
@@ -78,11 +99,11 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
     def history(bin_id: str, limit: int = Query(120, ge=2, le=1000)):
         if bin_id not in collector.bins:
             raise HTTPException(404, "Bac inconnu")
-        return {"bin_id": bin_id, "points": collector.store.series(bin_id, limit)}
+        return {"bin_id": bin_id, "points": smooth(collector.store.series(bin_id, limit))}
 
     @app.get("/api/histories")
     def histories(limit: int = Query(40, ge=2, le=600)):
-        return {bid: collector.store.series(bid, limit) for bid in collector.bins}
+        return {bid: smooth(collector.store.series(bid, limit)) for bid in collector.bins}
 
     @app.get("/api/route")
     def route(threshold: float = Query(settings.collect_threshold, ge=0, le=100),
@@ -115,6 +136,12 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
         if res != "ok":
             raise HTTPException(422, "Signalement invalide")
         return {"ok": True}
+
+    @app.get("/api/export/bins.geojson")
+    def bins_geojson():
+        feats = [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [b["lon"], b["lat"]]},
+                  "properties": {k: v for k, v in b.items() if k not in ("lat", "lon")}} for b in collector.snapshot()]
+        return Response(json.dumps({"type": "FeatureCollection", "features": feats}, default=str), media_type="application/geo+json")
 
     @app.get("/api/export/bins.csv")
     def export_bins():

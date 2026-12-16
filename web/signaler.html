@@ -58,5 +58,16 @@ $('f').onsubmit=async(e)=>{e.preventDefault();const t=L[lang],b=$('go');b.disabl
   if(r.ok){$('f').hidden=true;$('done').hidden=false}else{$('msg').className='err';$('msg').textContent=r.status===429?t.rate:t.fail}}catch{$('msg').className='err';$('msg').textContent=t.fail}
  b.disabled=false;b.textContent=t.go};
 </script>
+<p id="alt" class="lead" hidden></p>
+<script>
+fetch('/api/contact').then((r) => r.json()).then((c) => {
+  const alt = document.getElementById('alt'); if (!c.whatsapp && !c.sms) return;
+  const txt = () => encodeURIComponent('Kokolita: ' + (document.getElementById('bin').selectedOptions[0]?.text || '') + ' ' + document.getElementById('note').value);
+  const mk = (label, href) => { const a = document.createElement('a'); a.textContent = label; a.style.marginRight = '14px'; a.addEventListener('click', () => { a.href = href(); }); a.href = href(); alt.appendChild(a); };
+  if (c.whatsapp) mk('WhatsApp', () => `https://wa.me/${c.whatsapp.replace(/\D/g, '')}?text=${txt()}`);
+  if (c.sms) mk('SMS', () => `sms:${c.sms}?body=${txt()}`);
+  alt.hidden = false;
+}).catch(() => {});
+</script>
 </body>
 </html>

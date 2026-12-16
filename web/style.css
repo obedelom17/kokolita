@@ -234,10 +234,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bord
 }
 
 /* ---------- Thème clair ---------- */
-:root[data-theme="light"] { --bg: 255, 255, 255; --fg: 15, 23, 41; --ink: #0f1c2b; --mute: #566678; --haze: #dfe8ee; --accent: #0b7fa6; --on-accent: #fff;
   --ok: #12805f; --watch: #b98400; --collect: #d9580f; --crit: #d62839; }
-:root[data-theme="light"] .panel { box-shadow: 0 18px 44px rgba(15, 28, 43, .22); }
-:root[data-theme="light"] .coords { color: #fff; text-shadow: 0 1px 6px #000; } :root[data-theme="light"] .coords b { color: #fff; }
 
 /* ---------- Boutons, menu ---------- */
 .pill { display: inline-flex; align-items: center; padding: 9px 16px; border: 1px solid var(--line); border-radius: 99px; background: rgba(var(--bg), .82); backdrop-filter: blur(18px); font-size: 13.5px; font-weight: 500; color: var(--ink); transition: transform .3s var(--ease), border-color .3s, background .3s; }

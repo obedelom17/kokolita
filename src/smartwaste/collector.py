@@ -52,6 +52,8 @@ class Collector:
         c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="smartwaste-collector")
         if self.s.mqtt_user:
             c.username_pw_set(self.s.mqtt_user, self.s.mqtt_password)
+        if self.s.mqtt_tls:
+            c.tls_set(ca_certs=self.s.mqtt_ca)
         c.on_connect = self._on_connect
         c.on_disconnect = lambda *_a: setattr(self, "connected", False)
         c.on_message = lambda _c, _u, msg: self.handle(msg.topic, msg.payload)

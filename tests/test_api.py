@@ -121,3 +121,19 @@ def test_route_params(client):
         publish(client, "lome-009", 20)
     r = client.get("/api/route?threshold=70&start_hour=23&trucks=2&roads=0").json()
     assert r["bins_collected"] == 2 and r["impact"]["saved_fcfa"] >= 0 and r["trips"][0]["truck_name"]
+
+
+def test_geojson_export(client):
+    r = client.get("/api/export/bins.geojson")
+    j = r.json()
+    assert r.status_code == 200 and j["type"] == "FeatureCollection" and len(j["features"]) == 12
+    assert len(j["features"][0]["geometry"]["coordinates"]) == 2
+
+
+def test_agent_key_protects_planning(tmp_path):
+    s = Settings(db_path=tmp_path / "k.db", admin_key="s3cret")
+    with TestClient(create_app(s, start_mqtt=False)) as c:
+        assert c.get("/api/route").status_code == 401
+        assert c.get("/api/bins").status_code == 200
+        assert c.get("/api/route", headers={"x-api-key": "s3cret"}).status_code == 200
+        assert c.get("/api/contact").json()["auth"] is True

@@ -1,0 +1,8 @@
+# Le collecteur lit tout.
+user collector
+topic read smartwaste/#
+
+# Chaque ESP32 se connecte avec client_id = identifiant du bac
+# et ne peut publier que sur son propre sujet.
+user esp32
+pattern write smartwaste/bins/%c/telemetry

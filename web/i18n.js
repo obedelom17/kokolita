@@ -7,7 +7,7 @@ const I18N = {
     k_collect: 'bacs à collecter', k_avg: 'remplissage moyen', k_live: 'capteurs actifs sur',
     planner_thr: 'Seuil de collecte', planner_start: 'Heure de départ', planner_trucks: 'Camions', planner_roads: 'Suivre les rues', btn_plan: 'Planifier la tournée', btn_plan_busy: 'Calcul des rues…', btn_clear: 'Effacer',
     wi_bins: 'bacs', wi_km: 'km', wi_cost: 'FCFA de carburant', wi_co2: 'kg de CO₂ évités',
-    gain_txt: 'de distance en moins qu’une tournée fixe de {km}', stops: 'arrêts', pass: 'passage', depart: 'départ', off_window: 'hors fenêtre horaire', none_above: 'Aucun bac au-dessus de {n} %.', roads_fallback: 'Tracé en ligne droite, service de routage injoignable.',
+    gain_txt: 'de distance en moins qu’une tournée fixe de {km} (estimation)', stops: 'arrêts', pass: 'passage', depart: 'départ', off_window: 'hors fenêtre horaire', none_above: 'Aucun bac au-dessus de {n} %.', roads_fallback: 'Tracé en ligne droite, service de routage injoignable.',
     list_title: 'Bacs du réseau', no_meas: 'Aucune mesure reçue', offline_ago: 'Hors ligne, {ago}', full_in_lt1: 'Plein dans moins d’une heure', full_in: 'Plein dans environ {h} h', l_of: '{l} L sur {v} L', no_sat: 'Pas de saturation prévue',
     ago_s: 'il y a {n} s', ago_m: 'il y a {n} min',
     st_critique: 'Critique', st_a_collecter: 'À collecter', st_a_surveiller: 'À surveiller', st_normal: 'Normal', st_hors_ligne: 'Hors ligne', st_inconnu: 'Aucune mesure',
@@ -41,7 +41,7 @@ const I18N = {
     k_collect: 'bins to collect', k_avg: 'average fill', k_live: 'active sensors out of',
     planner_thr: 'Collection threshold', planner_start: 'Departure time', planner_trucks: 'Trucks', planner_roads: 'Follow streets', btn_plan: 'Plan the round', btn_plan_busy: 'Computing streets…', btn_clear: 'Clear',
     wi_bins: 'bins', wi_km: 'km', wi_cost: 'FCFA of fuel', wi_co2: 'kg of CO₂ avoided',
-    gain_txt: 'less distance than a fixed round of {km}', stops: 'stops', pass: 'run', depart: 'departs', off_window: 'outside time window', none_above: 'No bin above {n} %.', roads_fallback: 'Straight lines shown, routing service unreachable.',
+    gain_txt: 'less distance than a fixed round of {km} (estimate)', stops: 'stops', pass: 'run', depart: 'departs', off_window: 'outside time window', none_above: 'No bin above {n} %.', roads_fallback: 'Straight lines shown, routing service unreachable.',
     list_title: 'Network bins', no_meas: 'No reading received', offline_ago: 'Offline, {ago}', full_in_lt1: 'Full in under an hour', full_in: 'Full in about {h} h', l_of: '{l} L of {v} L', no_sat: 'No saturation expected',
     ago_s: '{n} s ago', ago_m: '{n} min ago',
     st_critique: 'Critical', st_a_collecter: 'To collect', st_a_surveiller: 'Watch', st_normal: 'Normal', st_hors_ligne: 'Offline', st_inconnu: 'No reading',
@@ -69,6 +69,8 @@ const I18N = {
     pr9_t: 'A city that serves its citizens', pr9_x: 'Residents can also report a full bin from their phone. Thank you for your attention.',
   },
 };
+/* Éwé: traduction à compléter par un locuteur (voir docs/traduction-ewe.csv). Les clés absentes retombent sur le français. */
+I18N.ee = {};
 let LANG = 'fr';
 try { LANG = localStorage.getItem('lang') || ((navigator.language || 'fr').slice(0, 2) === 'en' ? 'en' : 'fr'); } catch { /* stockage indisponible */ }
 const t = (k, p) => {

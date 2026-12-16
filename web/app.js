@@ -1,3 +1,12 @@
+/* Clé agent: demandée une fois si le serveur répond 401 */
+const _fetch = window.fetch.bind(window);
+window.fetch = async (u, o = {}) => {
+  const hdr = (k) => ({ ...o, headers: { ...(o.headers || {}), 'X-API-Key': k } });
+  const k0 = sessionStorage.getItem('kk'); if (k0) o = hdr(k0);
+  let r = await _fetch(u, o);
+  if (r.status === 401 && String(u).startsWith('/api')) { const k = prompt('Clé agent'); if (k) { sessionStorage.setItem('kk', k); r = await _fetch(u, hdr(k)); } }
+  return r;
+};
 'use strict';
 const $ = (s) => document.querySelector(s);
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -7,7 +16,7 @@ const PALETTE = ['#5ce1ff', '#ff6bd6', '#ffd166', '#7cf29a', '#b79bff', '#ff9a6b
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const fmt = (n, d = 1) => Number(n).toLocaleString(LANG === 'en' ? 'en-US' : 'fr-FR', { maximumFractionDigits: d });
 const state = { bins: [], depots: [], fleet: [], hist: {}, selected: null, seq: 0, eseq: null, orbit: true, ready: false, routeOn: false,
-  trucks: 3, sound: false, notif: false, heat: false, light: false };
+  trucks: 3, notif: false, heat: false };
 const pins = new Map(), grounds = new Map(), rows = new Map();
 let routeMarkers = [], routeRaf = 0, orbiting = false, idleTimer = 0, depotMarkers = [], deferredInstall = null;
 const stLabel = (k) => t(`st_${k}`);
@@ -40,7 +49,7 @@ map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bott
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 
 map.on('load', () => {
-  ['route', 'trail', 'particles', 'heat'].forEach((id) => map.addSource(id, { type: 'geojson', data: EMPTY }));
+  ['route', 'trail', 'heat'].forEach((id) => map.addSource(id, { type: 'geojson', data: EMPTY }));
   map.addLayer({ id: 'heat', type: 'heatmap', source: 'heat', paint: {
     'heatmap-weight': ['get', 'w'], 'heatmap-intensity': 1.3, 'heatmap-opacity': 0,
     'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 9, 38, 13, 90, 16, 160],
@@ -50,8 +59,6 @@ map.on('load', () => {
   map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: cap, paint: { 'line-color': ['get', 'color'], 'line-width': 4 } });
   map.addLayer({ id: 'route-flow', type: 'line', source: 'route', layout: { 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 2, 'line-dasharray': [0, 4, 3], 'line-opacity': 0.9 } });
   map.addLayer({ id: 'trail', type: 'line', source: 'trail', layout: cap, paint: { 'line-color': ['get', 'color'], 'line-width': 7, 'line-blur': 3, 'line-opacity': 0.9 } });
-  map.addLayer({ id: 'particles-glow', type: 'circle', source: 'particles', paint: { 'circle-radius': 11, 'circle-color': '#5ce1ff', 'circle-blur': 1, 'circle-opacity': 0.5 } });
-  map.addLayer({ id: 'particles', type: 'circle', source: 'particles', paint: { 'circle-radius': 3.6, 'circle-color': '#ffffff' } });
   Trucks.init();
 });
 map.on('click', () => select(null));
@@ -328,27 +335,8 @@ $('#chartbox').addEventListener('pointermove', (e) => {
 });
 
 /* ---------- Particules de données ---------- */
-const particles = []; let pRaf = 0;
 function hubPos() { const d = state.depots[0]; return d ? [d.lon, d.lat] : null; }
-function spawnParticle(id) {
-  const b = state.bins.find((x) => x.id === id), hub = hubPos();
-  if (!b || !hub || REDUCE || particles.length > 24) return;
-  const dx = hub[0] - b.lon, dy = hub[1] - b.lat;
-  particles.push({ a: [b.lon, b.lat], b: hub, c: [(b.lon + hub[0]) / 2 - dy * 0.22, (b.lat + hub[1]) / 2 + dx * 0.22], t0: performance.now(), dur: 1500 });
-  if (!pRaf) pRaf = requestAnimationFrame(particleFrame);
-}
-function particleFrame(now) {
-  const src = map.getSource('particles');
-  const feats = [];
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i], k = (now - p.t0) / p.dur;
-    if (k >= 1) { particles.splice(i, 1); continue; }
-    const e = k * k * (3 - 2 * k), u = 1 - e;
-    feats.push({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [u * u * p.a[0] + 2 * u * e * p.c[0] + e * e * p.b[0], u * u * p.a[1] + 2 * u * e * p.c[1] + e * e * p.b[1]] } });
-  }
-  if (src) src.setData({ type: 'FeatureCollection', features: feats });
-  pRaf = particles.length ? requestAnimationFrame(particleFrame) : 0;
-}
+function spawnParticle() {} // conservé pour le mode présentation
 
 /* ---------- Tournées ---------- */
 const cum = (cs) => cs.reduce((a, c, i) => { a.push(i ? a[i - 1] + Math.hypot((c[0] - cs[i - 1][0]) * 0.99, c[1] - cs[i - 1][1]) : 0); return a; }, []);
@@ -447,19 +435,6 @@ function whatIf() {
 
 /* ---------- Flux, événements, alertes, son ---------- */
 function pulseChain() { const c = $('.chain'); c.style.setProperty('--run', `${c.clientWidth - 52}px`); c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); }
-let actx;
-function beep(kind) {
-  if (!state.sound) return;
-  try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    const now = actx.currentTime, seq = kind === 'critical' ? [[880, 0], [660, 0.16], [880, 0.32]] : kind === 'anomaly' ? [[520, 0], [390, 0.18]] : [[740, 0]];
-    seq.forEach(([f, dt]) => {
-      const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, now + dt); g.gain.exponentialRampToValueAtTime(0.12, now + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + dt + 0.28);
-      o.connect(g).connect(actx.destination); o.start(now + dt); o.stop(now + dt + 0.3);
-    });
-  } catch (e) { /* audio indisponible */ }
-}
 function alertText(ev) {
   if (ev.kind === 'critical') return t('al_critical', { name: ev.name, p: Math.round(ev.fill_pct) });
   if (ev.kind === 'anomaly') return t('al_anomaly', { name: ev.name, type: t(`an_${ev.type}`) });
@@ -474,7 +449,6 @@ function showAlert(ev) {
   box.prepend(el); while (box.children.length > 2) box.lastChild.remove();
   const dismiss = () => { el.classList.add('out'); setTimeout(() => el.remove(), 600); };
   setTimeout(dismiss, 5000);
-  beep(ev.kind);
   if (state.notif && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('Kokolita', { body: txt }); } catch (e) { /* ignoré */ } }
 }
 async function pollEvents() {
@@ -546,20 +520,10 @@ onClick('#t-labels', (on) => LABELS.forEach((id) => map.setLayoutProperty(id, 'v
 onClick('#t-orbit', (on) => { state.orbit = on; if (on) stopOrbit(); else { orbiting = false; map.stop(); clearTimeout(idleTimer); } });
 onClick('#t-tilt', (on) => { stopOrbit(); map.easeTo({ pitch: on ? 0 : 58, bearing: on ? 0 : map.getBearing(), duration: 1600, essential: true }); });
 onClick('#t-heat', (on) => { state.heat = on; map.setPaintProperty('heat', 'heatmap-opacity', on ? 0.85 : 0); if (on) refreshHeat(); });
-onClick('#t-sound', (on) => { state.sound = on; if (on) beep('report'); });
 onClick('#t-notif', async (on) => { state.notif = on; if (on && 'Notification' in window && Notification.permission === 'default') { const p = await Notification.requestPermission(); if (p !== 'granted') { state.notif = false; toggle($('#t-notif'), false); } } });
-function setTheme(light) {
-  light = false;
-  state.light = light; document.documentElement.dataset.theme = light ? 'light' : '';
-  try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) { /* ignoré */ }
-  if (map.getLayer('sat')) map.setPaintProperty('sat', 'raster-brightness-max', light ? 1 : 0.86);
-  document.querySelector('meta[name=theme-color]').content = light ? '#dfe8ee' : '#070d12'; toggle($('#t-theme'), light);
-}
-onClick('#t-theme', (on) => setTheme(on));
-map.on('style.load', () => setTheme(state.light));
 $('#b-lang').addEventListener('click', () => {
-  LANG = LANG === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('lang', LANG); } catch (e) { /* ignoré */ }
-  $('#b-lang').textContent = LANG === 'fr' ? 'EN' : 'FR'; $('#legend')._sig = null; applyI18n(); pollMeta(); renderAll(); document.dispatchEvent(new Event('langchange'));
+  LANG = { fr: 'en', en: 'ee', ee: 'fr' }[LANG] || 'fr'; try { localStorage.setItem('lang', LANG); } catch (e) { /* ignoré */ }
+  $('#b-lang').textContent = { fr: 'EN', en: 'EE', ee: 'FR' }[LANG] || 'FR'; $('#legend')._sig = null; applyI18n(); pollMeta(); renderAll(); document.dispatchEvent(new Event('langchange'));
 });
 $('#b-menu').addEventListener('click', (e) => { e.stopPropagation(); const h = $('#pop').hidden; $('#pop').hidden = !h; e.currentTarget.setAttribute('aria-expanded', h); });
 document.addEventListener('click', (e) => { if (!e.target.closest('.menu')) $('#pop').hidden = true; });
@@ -581,8 +545,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') select(null); });
 
 /* ---------- Ouverture ---------- */
 async function boot() {
-  state.light = false;
-  applyI18n(); $('#b-lang').textContent = LANG === 'fr' ? 'EN' : 'FR';
+  applyI18n(); $('#b-lang').textContent = { fr: 'EN', en: 'EE', ee: 'FR' }[LANG] || 'FR';
   $('#word').innerHTML = [...'Kokolita'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('');
   const curtain = $('#curtain');
   let skip; const skipped = new Promise((r) => { skip = r; });
@@ -591,7 +554,6 @@ async function boot() {
   const loaded = Promise.race([new Promise((r) => (map.loaded() ? r() : map.once('load', r))), new Promise((r) => setTimeout(r, 7000))]);
   const first = refresh();
   await Promise.all([minTime, loaded, first]);
-  setTheme(state.light);
   curtain.classList.add('gone');
   const bins = state.bins;
   if (bins.length) {

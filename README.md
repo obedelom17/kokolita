@@ -511,3 +511,13 @@ Le pourcentage affiché compare une tournée basée sur les mesures à une tourn
 | **Smart city** | Ville qui utilise des capteurs et des données pour mieux gérer ses services |
 | **Branche** | Copie de travail du projet dans Git, pour modifier sans risque |
 | **Pull request** | Demande de fusion d'une branche dans le projet principal, relue par un camarade |
+
+
+## Matériel, sécurité, coûts
+- Firmware et simulation : `firmware/README.md`
+- Sécurité MQTT et vie privée : `docs/securite.md`
+- Coûts et retour sur investissement : `docs/couts.md`
+- Exemples d’exposé : `docs/exemples-expose.md`
+- Export ouvert : `/api/export/bins.geojson`, `/api/export/bins.csv`
+- Extension eau (conception) : `docs/extension-eau.md`
+- Traduction éwé à remplir : `docs/traduction-ewe.csv` (clé, français, anglais, éwé), puis `I18N.ee` dans `web/i18n.js`

@@ -1,0 +1,17 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kokolita — Chauffeur</title>
+<style>:root{color-scheme:dark}body{margin:0;font:16px system-ui,sans-serif;background:#070d12;color:#e8f1f6;padding:16px}h1{font-size:20px;margin:0 0 12px}.t{background:#0e1a23;border:1px solid #1f3342;border-radius:14px;padding:14px;margin:0 0 14px}.t h2{margin:0 0 8px;font-size:17px}.s{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid #1f3342}.s.done{opacity:.4;text-decoration:line-through}.n{width:30px;height:30px;border-radius:50%;background:#5ce1ff;color:#06222b;display:grid;place-items:center;font-weight:700;flex:none}.s div{flex:1}small{color:#8fa6b5}a{color:#5ce1ff;font-weight:600;padding:8px}input{width:24px;height:24px}select,button{font:inherit;padding:8px;border-radius:8px}</style></head>
+<body><h1>Ma tournée</h1><p><label>Seuil <select id="thr"><option>60</option><option selected>75</option><option>85</option></select></label> <button id="go">Actualiser</button></p><div id="out"></div>
+<script>
+const _f=window.fetch.bind(window),H=()=>({headers:{'X-API-Key':sessionStorage.getItem('kk')||''}});
+async function api(u){let r=await _f(u,H());if(r.status===401){const k=prompt('Clé agent');if(k){sessionStorage.setItem('kk',k);r=await _f(u,H());}}return r.json();}
+const key=(tr,s)=>`done:${tr.truck_id}:${s.rank}:${new Date().toISOString().slice(0,10)}`;
+async function load(){const r=await api(`/api/route?threshold=${document.getElementById('thr').value}&start_hour=5&trucks=3&roads=0`);const out=document.getElementById('out');out.textContent='';
+ if(!r.trips||!r.trips.length){out.textContent='Aucun bac à collecter.';return;}
+ r.trips.forEach((tr)=>{const d=document.createElement('div');d.className='t';const h=document.createElement('h2');h.textContent=`${tr.truck_name} — départ ${tr.start}`;d.appendChild(h);
+  tr.stops.forEach((s)=>{const row=document.createElement('div');row.className='s'+(localStorage.getItem(key(tr,s))?' done':'');
+   const n=document.createElement('span');n.className='n';n.textContent=s.rank;const m=document.createElement('div');m.textContent=s.name||s.bin_id||'Bac';const sm=document.createElement('small');sm.textContent=' '+(s.eta||'');m.appendChild(sm);
+   const a=document.createElement('a');a.textContent='Itinéraire';a.href=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;a.target='_blank';a.rel='noopener';
+   const c=document.createElement('input');c.type='checkbox';c.checked=!!localStorage.getItem(key(tr,s));c.addEventListener('change',()=>{c.checked?localStorage.setItem(key(tr,s),'1'):localStorage.removeItem(key(tr,s));row.classList.toggle('done',c.checked);});
+   row.append(n,m,a,c);d.appendChild(row);});out.appendChild(d);});}
+document.getElementById('go').addEventListener('click',load);load();
+</script></body></html>
