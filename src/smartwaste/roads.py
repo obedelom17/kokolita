@@ -29,7 +29,7 @@ def road_route(base_url: str, coords: list[tuple[float, float]], timeout: float 
 def add_roads(base_url: str, result: dict) -> dict:
     def one(trip):
         depot = trip["depot"]
-        coords = [(depot["lon"], depot["lat"]), *[(s["lon"], s["lat"]) for s in trip["stops"]], (depot["lon"], depot["lat"])]
+        coords = [tuple(c) for c in trip["waypoints"]] if "waypoints" in trip else [(depot["lon"], depot["lat"]), *[(s["lon"], s["lat"]) for s in trip["stops"]], (depot["lon"], depot["lat"])]
         return road_route(base_url, coords)
 
     with ThreadPoolExecutor(max_workers=4) as pool:

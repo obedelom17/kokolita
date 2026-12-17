@@ -146,3 +146,16 @@ def test_water_sensor_never_planned(client):
     assert snap["eau-001"]["kind"] == "water" and snap["lome-001"]["kind"] == "waste"
     stops = [s["bin_id"] if "bin_id" in s else s.get("id") for t in client.get("/api/route?threshold=10").json()["trips"] for s in t["stops"]]
     assert "eau-001" not in stops
+
+
+def test_dispatch_empties_bins_only_after_truck(client):
+    for b in ("lome-001", "lome-002"):
+        publish(client, b, 14)                         # bacs presque pleins
+    before = {b["id"]: b["fill_pct"] for b in client.get("/api/bins").json()["bins"]}
+    r = client.post("/api/dispatch?threshold=70")
+    assert r.status_code == 200 and r.json()["trips"][0]["mission_id"]
+    wps = r.json()["trips"][0]["waypoints"]
+    assert wps[-2][1] != wps[0][1] or wps[-2][0] != wps[0][0]      # la décharge est dans le parcours
+    assert client.post("/api/dispatch?threshold=70&trucks=1").status_code in (200, 409)
+    m = client.get("/api/missions").json()["missions"][0]
+    assert m["state"] in ("to_stop", "service") and not any(s["done"] for s in m["stops"])

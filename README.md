@@ -521,3 +521,4 @@ Le pourcentage affiché compare une tournée basée sur les mesures à une tourn
 - Export ouvert : `/api/export/bins.geojson`, `/api/export/bins.csv`
 - Extension eau (conception) : `docs/extension-eau.md`
 - Traduction éwé à remplir : `docs/traduction-ewe.csv` (clé, français, anglais, éwé), puis `I18N.ee` dans `web/i18n.js`
+- Fonctionnement de la démo (cycle bac → signal → camion → décharge) : `docs/simulation.md`

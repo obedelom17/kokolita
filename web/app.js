@@ -352,27 +352,80 @@ const DASH = [[0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.
 function planQuery(roads) {
   return new URLSearchParams({ threshold: $('#thr').value, start_hour: $('#start').value, trucks: state.trucks, roads: roads ? 1 : 0 });
 }
+/* ---- Camions: l'état vient du serveur (horloge de simulation), l'écran ne fait que l'afficher ---- */
+const MS = {}; let doneTimer = 0;
+const hhmm = (ts) => new Date(ts * 1000).toISOString().slice(11, 16);
+function tripU(tp) {
+  const m = tp.mid && MS[tp.mid];
+  if (!m) return 0;
+  if (m.state === 'done') return 1;
+  return Math.max(0, Math.min(1, (m.d + (m.rate * (performance.now() - m.at)) / 1000) / m.len));
+}
+function renderFleet(list) {
+  const box = $('#fleet'); box.textContent = '';
+  if (!list.length) { const p = document.createElement('p'); p.className = 'fl-none'; p.textContent = t('fleet_none'); box.appendChild(p); return; }
+  list.forEach((m) => {
+    const d = document.createElement('div'); d.className = 'fl';
+    const h = document.createElement('div'); h.className = 'fl-h';
+    const b = document.createElement('b'); b.textContent = m.truck_name;
+    const sp = document.createElement('span'); sp.textContent = t(`st_${m.state}`, { name: m.target });
+    h.append(b, sp);
+    const bar = document.createElement('div'); bar.className = 'fl-bar';
+    const i = document.createElement('i'); i.style.width = `${Math.round((m.d / m.len) * 100)}%`; bar.appendChild(i);
+    const sm = document.createElement('small'); sm.textContent = `${m.stops.filter((s) => s.done).length}/${m.stops.length} · ${m.load_l} / ${m.capacity_l} L`;
+    d.append(h, bar, sm); box.appendChild(d);
+  });
+}
+async function pollMissions() {
+  let s; try { s = await fetch('/api/missions').then((r) => r.json()); } catch (e) { return; }
+  const at = performance.now();
+  $('#clk-t').textContent = s.sim_ts ? hhmm(s.sim_ts) : '--:--';
+  const sel = $('#clk-speed'); if (document.activeElement !== sel) sel.value = String(Math.round(s.speed));
+  s.missions.forEach((m) => {
+    const old = MS[m.id];
+    if (old) {
+      m.stops.forEach((st, k) => { if (st.done && !old.stops[k].done) showAlert({ kind: 'truck', msg: t('tr_emptied', { truck: m.truck_name, name: st.name }) }); });
+      if (m.delivered_l && !old.delivered_l) showAlert({ kind: 'truck', msg: t('tr_dumped', { truck: m.truck_name, l: m.delivered_l }) });
+    }
+    MS[m.id] = { ...m, at };
+  });
+  renderFleet(s.missions);
+  if (state.routeOn && state.routeLive && s.missions.length && s.missions.every((m) => m.state === 'done')) {
+    clearTimeout(doneTimer); doneTimer = setTimeout(() => { if (state.routeLive) clearRoute(); }, 8000);
+  }
+}
+(function initOps() {
+  const w = document.createElement('div'); w.className = 'simclock'; w.title = 'Heure simulée à Lomé';
+  w.innerHTML = '<b id="clk-t">--:--</b><select id="clk-speed" aria-label="Vitesse de la simulation"><option value="60">1 s = 1 min</option><option value="120">1 s = 2 min</option><option value="300">1 s = 5 min</option><option value="600">1 s = 10 min</option></select>';
+  document.querySelector('.brandbar').appendChild(w);
+  $('#clk-speed').addEventListener('change', (e) => fetch(`/api/sim?speed=${e.target.value}`, { method: 'POST' }));
+  setInterval(pollMissions, 1000);
+})();
+
 function clearRoute() {
-  cancelAnimationFrame(routeRaf); state.routeOn = false;
+  cancelAnimationFrame(routeRaf); state.routeOn = false; state.routeLive = false;
   routeMarkers.forEach((m) => m.remove()); routeMarkers = []; Trucks.clear();
   ['route', 'trail'].forEach((s) => map.getSource(s) && map.getSource(s).setData(EMPTY));
   $('#result').innerHTML = ''; $('#clear').hidden = true;
 }
-async function planRoute() {
+async function planRoute(go = false) {
   const btn = $('#plan'), roads = $('#roads').checked;
   btn.disabled = true; if (roads) $('#plan-t').textContent = t('btn_plan_busy');
   let r;
-  try { r = await fetch(`/api/route?${planQuery(roads)}`).then((x) => x.json()); }
-  catch (e) { btn.disabled = false; $('#plan-t').textContent = t('btn_plan'); return; }
+  try {
+    const resp = await (go ? fetch(`/api/dispatch?${planQuery(roads)}`, { method: 'POST' }) : fetch(`/api/route?${planQuery(roads)}`));
+    if (resp.status === 409) { btn.disabled = false; $('#plan-t').textContent = t('btn_plan'); $('#result').textContent = t('busy'); return; }
+    r = await resp.json();
+  } catch (e) { btn.disabled = false; $('#plan-t').textContent = t('btn_plan'); return; }
   btn.disabled = false; $('#plan-t').textContent = t('btn_plan');
   clearRoute(); stopOrbit(); $('#clear').hidden = false;
   if (!r.trips.length) { $('#result').innerHTML = `<p>${t('none_above', { n: $('#thr').value })}</p>`; return; }
-  state.routeOn = true;
+  state.routeOn = true; state.routeLive = go;
 
   const trips = r.trips.map((tr, i) => {
-    const cs = tr.geometry || [[tr.depot.lon, tr.depot.lat], ...tr.stops.map((s) => [s.lon, s.lat]), [tr.depot.lon, tr.depot.lat]];
+    const cs = tr.geometry || tr.waypoints || [[tr.depot.lon, tr.depot.lat], ...tr.stops.map((s) => [s.lon, s.lat]), [tr.depot.lon, tr.depot.lat]];
     const ct = cum(cs);
-    return { cs, ct, len: ct[ct.length - 1], color: PALETTE[state.fleetIdx ? state.fleetIdx(tr.truck_id) % PALETTE.length : i % PALETTE.length], tr, trail: [], hd: 0, per: Math.max(16000, Math.min(60000, (ct[ct.length - 1] * 111000 / 1200) * 1000)) };
+    return { cs, ct, len: ct[ct.length - 1], color: PALETTE[state.fleetIdx ? state.fleetIdx(tr.truck_id) % PALETTE.length : i % PALETTE.length], tr, trail: [], hd: 0, mid: tr.mission_id };
   });
   trips.forEach((tp) => tp.tr.stops.forEach((s) => {
     const el = document.createElement('div'); el.className = 'stop'; el.style.setProperty('--i', s.rank); el.style.boxShadow = `0 0 0 4px ${tp.color}66, 0 6px 18px rgba(0,0,0,.5)`; el.textContent = s.rank;
@@ -395,12 +448,13 @@ async function planRoute() {
   const drawMs = REDUCE ? 1 : 2800, t0 = performance.now() + (REDUCE ? 0 : 1100), per = 18000;
   let lastDash = -1, drawn = false;
   const frame = (now) => {
+    if (!route || !trailSrc) { routeRaf = requestAnimationFrame(frame); return; }   // carte pas encore prête
     const k = Math.max(0, Math.min(1, (now - t0) / drawMs)), e = 1 - Math.pow(1 - k, 3);
     if (!drawn) { route.setData({ type: 'FeatureCollection', features: trips.map((tp) => ({ type: 'Feature', properties: { color: tp.color }, geometry: { type: 'LineString', coordinates: upTo(tp.cs, tp.ct, tp.len * e) } })) }); drawn = k >= 1; }
     if (k >= 1 && !REDUCE) {
       const list = [], feats = [];
       trips.forEach((tp) => {
-        const u = ((now - t0 - drawMs) % tp.per) / tp.per;
+        const u = tripU(tp);
         const p = upTo(tp.cs, tp.ct, tp.len * u), head = p[p.length - 1], prev = p[p.length - 2];
         const ah = upTo(tp.cs, tp.ct, Math.min(tp.len, tp.len * u + 0.0003)), a2 = ah[ah.length - 1];
         if (a2[0] !== head[0] || a2[1] !== head[1]) {
@@ -435,6 +489,8 @@ function whatIf() {
 /* ---------- Flux, événements, alertes, son ---------- */
 function pulseChain() { const c = $('.chain'); c.style.setProperty('--run', `${c.clientWidth - 52}px`); c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); }
 function alertText(ev) {
+  if (ev.kind === 'truck') return ev.msg;
+  if (ev.kind === 'collect') return t('al_collect', { name: ev.name, p: Math.round(ev.fill_pct) });
   if (ev.kind === 'critical' && (state.bins.find((x) => x.id === ev.bin_id) || {}).kind === 'water') return t('al_flood', { name: ev.name, p: Math.round(ev.fill_pct) });
   if (ev.kind === 'critical') return t('al_critical', { name: ev.name, p: Math.round(ev.fill_pct) });
   if (ev.kind === 'anomaly') return t('al_anomaly', { name: ev.name, type: t(`an_${ev.type}`) });
@@ -488,6 +544,16 @@ async function refreshHist() { try { state.hist = await fetch('/api/histories?li
 async function refresh() {
   try {
     const data = await fetch('/api/bins').then((r) => r.json());
+    const cur = {};
+    data.bins.forEach((b) => {                       // un bac franchit le seuil: le système le signale
+      cur[b.id] = b.status;
+      if (state.prevSt && b.kind !== 'water' && ['a_collecter', 'critique'].includes(b.status) && !['a_collecter', 'critique'].includes(state.prevSt[b.id])) showAlert({ kind: 'collect', bin_id: b.id, name: b.name, fill_pct: b.fill_pct });
+    });
+    state.prevSt = cur;
+    if (data.landfill && !state.lf) {
+      const el = document.createElement('div'); el.className = 'lf'; el.textContent = t('landfill');
+      state.lf = new maplibregl.Marker({ element: el }).setLngLat([data.landfill.lon, data.landfill.lat]).addTo(map);
+    }
     state.bins = data.bins; state.depots = data.depots; state.fleet = data.fleet;
     state.fleetIdx = (id) => Math.max(0, state.fleet.findIndex((f) => f.id === id));
     if (!depotMarkers.length) {
@@ -537,7 +603,8 @@ thr.addEventListener('input', () => { paintThr(); whatIf(); }); paintThr();
 $('#start').addEventListener('change', whatIf);
 $('#tr-m').addEventListener('click', () => { state.trucks = Math.max(1, state.trucks - 1); $('#tr-n').textContent = state.trucks; whatIf(); });
 $('#tr-p').addEventListener('click', () => { state.trucks = Math.min(state.fleet.length || 3, state.trucks + 1); $('#tr-n').textContent = state.trucks; whatIf(); });
-$('#plan').addEventListener('click', planRoute);
+$('#plan').addEventListener('click', () => planRoute(false));
+$('#dispatch').addEventListener('click', () => planRoute(true));
 $('#clear').addEventListener('click', clearRoute);
 $('#insp-x').addEventListener('click', () => select(null));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') select(null); });

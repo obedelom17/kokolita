@@ -54,3 +54,28 @@ body:has(#insp:not([hidden])) .feed { display: none; }
 /* Capteurs d'eau */
 .pin.water:not(.s-critique) { --c: #4aa8ff; }
 .pin.water .lvl { background: linear-gradient(180deg, #7cc4ff, #2f7fd6); }
+
+/* Simulation réaliste */
+.simclock { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(var(--fg), .12); background: rgba(var(--bg), .6); backdrop-filter: blur(14px); }
+.simclock b { font-variant-numeric: tabular-nums; font-size: 15px; color: var(--accent); }
+.simclock select { background: transparent; color: inherit; border: 0; font-size: 12px; }
+label.opt:has(#start) { display: none; }
+#plan { background: transparent !important; box-shadow: none !important; border: 1px solid rgba(var(--fg), .22); color: inherit; }
+#plan::after { display: none; }
+#dispatch { position: relative; overflow: hidden; width: 100%; margin-top: 8px; padding: 14px; border: 0; border-radius: 12px; font-weight: 700; color: #06222b; cursor: pointer; background: linear-gradient(135deg, #5ce1ff, #3fb6ff 55%, #5ce1ff); background-size: 200% 100%; box-shadow: 0 10px 26px rgba(var(--glow), .35); transition: transform .25s var(--ease), box-shadow .25s, background-position .6s; }
+#dispatch:hover { background-position: 100% 0; transform: translateY(-2px); }
+.fleetbox { padding: 14px 22px 18px; border-top: 1px solid rgba(var(--fg), .08); }
+.fleetbox h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--mute, #8fa6b5); text-transform: none; }
+.fl { padding: 10px 0; border-top: 1px solid rgba(var(--fg), .06); animation: slide .4s var(--ease) both; }
+.fl:first-child { border-top: 0; }
+.fl-h { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.fl-h span { color: var(--accent); text-align: right; }
+.fl-bar { height: 4px; margin: 8px 0 5px; border-radius: 4px; background: rgba(var(--fg), .1); overflow: hidden; }
+.fl-bar i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
+.fl small, .fl-none { color: #8fa6b5; font-size: 12px; line-height: 1.4; }
+.lf { padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #231a05; background: #ffb84d; box-shadow: 0 0 0 4px rgba(255, 184, 77, .25), 0 6px 18px rgba(0, 0, 0, .5); }
+.alert.truck { --k: #5ce1ff; } .alert.collect { --k: #ffb84d; }
+[hidden] { display: none !important; }
+div:has(> #dispatch) { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
+div:has(> #dispatch) #dispatch { grid-column: 1 / -1; order: -1; margin-top: 0; }
+div:has(> #dispatch) #plan, div:has(> #dispatch) #clear { margin: 0; padding: 12px 14px; white-space: nowrap; border-radius: 12px; }

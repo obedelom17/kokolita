@@ -55,6 +55,11 @@ class Settings:
 
     # Hypothèses de coût, modifiables.
     speed_kmh: float = 24.0
+    dump_min: float = 15.0            # durée du déchargement à la décharge
+    demo_speed: float = 120.0         # démo: 1 s réelle = 2 min simulées
+    landfill_name: str = "Décharge d'Aképé"
+    landfill_lat: float = 6.2500      # position indicative, à vérifier
+    landfill_lon: float = 1.2000
     service_min: float = 4.0
     fuel_l_per_100km: float = 32.0
     diesel_fcfa_per_l: float = 700.0

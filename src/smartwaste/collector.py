@@ -213,7 +213,7 @@ class Collector:
             return "hors_ligne"
         if fill >= self.s.critical_threshold:
             return "critique"
-        if fill >= self.s.collect_threshold or (eta is not None and eta <= self.s.eta_alert_hours):
+        if fill >= self.s.collect_threshold:        # règle simple: le seuil, rien d'autre
             return "a_collecter"
         if fill >= 50:
             return "a_surveiller"

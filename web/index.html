@@ -39,7 +39,7 @@
 </div>
 
 <div class="tools rv from-t" style="--d:250">
-  <button type="button" class="pill hot" id="b-present"><span data-i="btn_present"></span></button>
+  <button type="button" class="pill hot" id="b-present" hidden><span data-i="btn_present"></span></button>
   <button type="button" class="pill" id="b-ana"><span data-i="btn_analysis"></span></button>
   <div class="menu">
     <button type="button" class="pill" id="b-menu" aria-expanded="false"><span data-i="menu_view"></span></button>
@@ -85,10 +85,12 @@
       <div><span class="odo ok" id="w-co2">0</span><small data-i="wi_co2"></small></div>
     </div>
     <div class="actions">
-      <button id="plan" type="button"><span id="plan-t" data-i="btn_plan"></span></button>
+      <button id="plan" type="button" class="ghost"><span id="plan-t" data-i="btn_plan"></span></button>
+      <button id="dispatch" type="button"><span data-i="btn_dispatch"></span></button>
       <button id="clear" type="button" class="ghost" hidden data-i="btn_clear"></button>
     </div>
     <div id="result" class="result" aria-live="polite"></div>
+    <section id="fleetbox" class="fleetbox"><h3 data-i="fleet_title"></h3><div id="fleet"></div></section>
   </section>
 
   <section class="listwrap"><h2 data-i="list_title"></h2><ul id="list"></ul></section>

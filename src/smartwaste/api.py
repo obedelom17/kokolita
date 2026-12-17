@@ -19,10 +19,11 @@ from .config import ROOT, Settings
 from .report import build_pdf
 from .roads import add_roads
 from .routing import Point, plan
+from .operations import Operations
 from .simulator import Fleet
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-WARMUP_TICKS, TICK_SPEED = 110, 900.0
+WARMUP_TICKS, WARMUP_SPEED = 110, 200.0
 
 
 class ReportIn(BaseModel):
@@ -43,18 +44,27 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
     settings = settings or Settings()
     collector = Collector(settings)
     stop = threading.Event()
+    landfill = {"id": "decharge", "name": settings.landfill_name, "lat": settings.landfill_lat, "lon": settings.landfill_lon}
+    ops = Operations(speed=settings.demo_speed if settings.demo else 1.0, landfill=landfill)
 
     def feed_demo() -> None:
-        fleet = Fleet(collector.bins, settings.full_cm, start_ts=time.time() - WARMUP_TICKS * TICK_SPEED)
+        fleet = Fleet(collector.bins, settings.full_cm, start_ts=time.time() - WARMUP_TICKS * WARMUP_SPEED)
+        fleet.calibrate(WARMUP_TICKS, WARMUP_SPEED)
 
         def push(msgs):
             for bid, payload in msgs:
                 collector.handle(f"{settings.topic_root}/bins/{bid}/telemetry", json.dumps(payload).encode())
 
-        for _ in range(WARMUP_TICKS):            # historique de 27 h simulées dès le démarrage
-            push(fleet.tick(1.0, TICK_SPEED))
+        for _ in range(WARMUP_TICKS):            # historique de 6 h simulées dès le démarrage
+            push(fleet.tick(1.0, WARMUP_SPEED))
+        ops.advance(fleet.ts)
+        while not stop.wait(1.0):                # 1 s réelle = demo_speed s simulées
+            push(fleet.tick(1.0, ops.speed))
+            ops.advance(fleet.ts, fleet.empty)   # un bac n'est vidé que par son camion
+
+    def run_clock() -> None:                     # mode réel: horloge réelle, capteurs réels
         while not stop.wait(1.0):
-            push(fleet.tick(1.0, TICK_SPEED))
+            ops.advance(time.time())
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -62,6 +72,7 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
             threading.Thread(target=feed_demo, daemon=True, name="demo-feed").start()
         elif start_mqtt:
             collector.start()
+            threading.Thread(target=run_clock, daemon=True, name="ops-clock").start()
         yield
         stop.set()
         collector.stop()
@@ -69,15 +80,19 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
     app = FastAPI(title="Kokolita", version="0.2.0", lifespan=lifespan)
     app.state.collector = collector
 
-    def compute_plan(threshold: float, start_hour: float, trucks: int | None):
+    def compute_plan(threshold: float, start_hour: float, trucks: int | None, skip: frozenset = frozenset(), fleet: list | None = None):
         snap = [b for b in collector.snapshot() if b["fill_pct"] is not None and b.get("kind", "waste") == "waste"]
         pts = [Point(b["id"], b["name"], b["lat"], b["lon"], b["liters"], b["fill_pct"], b["priority"],
                      tuple(b["window"]) if b["window"] else None, b["reports"] > 0) for b in snap]
-        todo = [p for p in pts if p.fill_pct >= threshold or (p.reported and p.fill_pct >= 40)]
-        return plan(collector.depots, collector.fleet, todo, pts, start_hour=start_hour, trucks=trucks,
+        todo = [p for p in pts if p.id not in skip and (p.fill_pct >= threshold or (p.reported and p.fill_pct >= 40))]
+        result = plan(collector.depots, fleet or collector.fleet, todo, pts, start_hour=start_hour, trucks=trucks,
                     speed_kmh=settings.speed_kmh, service_min=settings.service_min,
                     fuel_l_per_100km=settings.fuel_l_per_100km, fcfa_per_l=settings.diesel_fcfa_per_l,
                     co2_kg_per_l=settings.co2_kg_per_l)
+        for trip in result["trips"]:      # dépôt -> bacs -> décharge -> dépôt
+            d = trip["depot"]
+            trip["waypoints"] = [[d["lon"], d["lat"]], *[[x["lon"], x["lat"]] for x in trip["stops"]], [landfill["lon"], landfill["lat"]], [d["lon"], d["lat"]]]
+        return result
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -93,7 +108,7 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
 
     @app.get("/api/bins")
     def bins():
-        return {"depot": collector.depot, "depots": collector.depots, "fleet": collector.fleet, "bins": collector.snapshot()}
+        return {"depot": collector.depot, "depots": collector.depots, "fleet": collector.fleet, "landfill": landfill, "bins": collector.snapshot()}
 
     @app.get("/api/bins/{bin_id}/history")
     def history(bin_id: str, limit: int = Query(120, ge=2, le=1000)):
@@ -108,8 +123,31 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
     @app.get("/api/route")
     def route(threshold: float = Query(settings.collect_threshold, ge=0, le=100),
               start_hour: float = Query(5.0, ge=0, lt=24), trucks: int = Query(0, ge=0, le=12), roads: int = Query(0, ge=0, le=1)):
-        result = compute_plan(threshold, start_hour, trucks or None)
+        result = compute_plan(threshold, ops.hour() if ops.now else start_hour, trucks or None, frozenset(ops.assigned_bins()),
+                              [t for t in collector.fleet if t["id"] not in ops.busy_trucks()] or None)
         return add_roads(settings.osrm_url, result) if roads else result
+
+    @app.post("/api/dispatch")
+    def dispatch(threshold: float = Query(settings.collect_threshold, ge=0, le=100), start_hour: float = Query(5.0), trucks: int = Query(0, ge=0, le=12), roads: int = Query(0, ge=0, le=1)):
+        free = [t for t in collector.fleet if t["id"] not in ops.busy_trucks()]
+        if not free:
+            raise HTTPException(409, "Tous les camions sont déjà en tournée")
+        result = compute_plan(threshold, ops.hour(), trucks or None, frozenset(ops.assigned_bins()), free)
+        if not result["trips"]:
+            return result
+        result = add_roads(settings.osrm_url, result) if roads else result
+        ops.dispatch(result, ops.now or time.time(), settings.speed_kmh, settings.service_min, settings.dump_min)
+        return result
+
+    @app.get("/api/missions")
+    def missions():
+        return ops.snapshot()
+
+    @app.post("/api/sim")
+    def sim(speed: float = Query(..., ge=1, le=900)):
+        if settings.demo:
+            ops.speed = speed
+        return {"speed": ops.speed}
 
     @app.get("/api/feed")
     def feed(since: int = Query(0, ge=0)):

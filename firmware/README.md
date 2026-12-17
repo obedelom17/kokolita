@@ -1,4 +1,8 @@
 # Firmware ESP32 (kokolita_bin)
+![Schéma de câblage](schema-cablage.png)
+
+**Attention** : la broche ECHO d'un HC-SR04 sort 5 V, ce qui peut abîmer un GPIO de l'ESP32 (3,3 V). Utilise un diviseur 1 kΩ / 2 kΩ, ou un module 3,3 V (HC-SR04P, JSN-SR04T en mode 3,3 V).
+
 Câblage HC-SR04 / JSN-SR04T : TRIG → GPIO 5, ECHO → GPIO 18, VCC → 5 V, GND → GND. Batterie : diviseur 100 kΩ/100 kΩ vers GPIO 34.
 1. Copier `secrets.h.example` en `secrets.h` et remplir.
 2. Arduino IDE : carte « ESP32 Dev Module », bibliothèque PubSubClient.
