@@ -382,6 +382,7 @@ async function pollMissions() {
   const at = performance.now();
   $('#clk-t').textContent = s.sim_ts ? hhmm(s.sim_ts) : '--:--';
   const sel = $('#clk-speed'); if (document.activeElement !== sel) sel.value = String(Math.round(s.speed));
+  sel.hidden = s.speed === 1;                       // mode réel: horloge réelle, pas de réglage de vitesse
   s.missions.forEach((m) => {
     const old = MS[m.id];
     if (old) {

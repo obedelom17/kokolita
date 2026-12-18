@@ -11,3 +11,9 @@ Câblage HC-SR04 / JSN-SR04T : TRIG → GPIO 5, ECHO → GPIO 18, VCC → 5 V, G
 Étalonnage : mesurer la distance capteur → fond du bac vide, puis la saisir dans `height_cm` du bac (`data/bins.json`). La distance « plein » (`full_cm`, 15 cm par défaut) se règle dans `config.py`.
 ## Sans matériel : Wokwi
 Sur wokwi.com, nouveau projet ESP32 : copier `sketch.ino`, `secrets.h`, `diagram.json`, `libraries.txt` de `firmware/wokwi/`. Le broker public est réservé à la démonstration.
+
+## Capture Wokwi pour la présentation
+1. Ouvre la simulation (voir ci-dessus) et lance-la avec le bouton vert.
+2. Fais une capture d'écran du circuit (ESP32 + capteur).
+3. Enregistre-la dans `web/img/` sous le nom `photo-capteur.png` (ou `.jpg`).
+4. Recharge `/capteur.html` : ta capture remplace mon schéma, à côté du code.

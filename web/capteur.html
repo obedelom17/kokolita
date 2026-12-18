@@ -25,14 +25,16 @@ button:hover{border-color:var(--accent)}
 <main>
 <section><h2>Le capteur</h2>
 <div class="imgs">
-<img id="photo" src="/img/photo-capteur.jpg" alt="Photo du capteur" onload="this.style.display='block'" onerror="this.remove()">
-<img src="/img/schema-cablage.png" alt="Schéma de câblage de l'ESP32 et du capteur ultrason">
+<img id="photo" alt="Capteur ESP32 et HC-SR04 (simulation Wokwi)" onload="this.style.display='block';document.getElementById('schema').style.display='none'">
+<img id="schema" src="/img/schema-cablage.png" alt="Schéma de câblage de l'ESP32 et du capteur ultrason">
 </div>
 <p class="note">Attention : la broche ECHO sort 5 V. Diviseur 1 kΩ / 2 kΩ obligatoire avant l'ESP32.</p>
 </section>
 <section><h2><span>kokolita_bin.ino</span><button id="copy" type="button">Copier le code</button></h2><pre id="code">Chargement…</pre></section>
 </main>
 <script>
+/* Ta capture Wokwi remplace le schéma si elle existe: web/img/photo-capteur.(png|jpg|jpeg|webp) */
+(function(){const ext=['png','jpg','jpeg','webp'];const img=document.getElementById('photo');let i=0;img.onerror=()=>{i++;if(i<ext.length)img.src='/img/photo-capteur.'+ext[i];};img.src='/img/photo-capteur.'+ext[0];})();
 const esc=(s)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 fetch('/firmware/kokolita_bin.ino').then((r)=>r.text()).then((t)=>{
   document.getElementById('code').dataset.raw=t;
