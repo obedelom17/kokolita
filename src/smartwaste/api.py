@@ -81,7 +81,7 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
     app.state.collector = collector
 
     def compute_plan(threshold: float, start_hour: float, trucks: int | None, skip: frozenset = frozenset(), fleet: list | None = None):
-        snap = [b for b in collector.snapshot() if b["fill_pct"] is not None and b.get("kind", "waste") == "waste"]
+        snap = [b for b in collector.snapshot() if b["fill_pct"] is not None]
         pts = [Point(b["id"], b["name"], b["lat"], b["lon"], b["liters"], b["fill_pct"], b["priority"],
                      tuple(b["window"]) if b["window"] else None, b["reports"] > 0) for b in snap]
         todo = [p for p in pts if p.id not in skip and (p.fill_pct >= threshold or (p.reported and p.fill_pct >= 40))]

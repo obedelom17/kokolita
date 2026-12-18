@@ -151,26 +151,6 @@
       "lon": 1.199,
       "volume_l": 660,
       "height_cm": 125
-    },
-    {
-      "id": "eau-001",
-      "name": "Caniveau Bè-Kpota",
-      "zone": "Bè",
-      "kind": "water",
-      "lat": 6.1572,
-      "lon": 1.2391,
-      "volume_l": 2000,
-      "height_cm": 120
-    },
-    {
-      "id": "eau-002",
-      "name": "Canal Aflao-Gakli",
-      "zone": "Est",
-      "kind": "water",
-      "lat": 6.1215,
-      "lon": 1.2742,
-      "volume_l": 2000,
-      "height_cm": 120
     }
   ]
 }

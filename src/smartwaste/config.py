@@ -19,7 +19,6 @@ class Bin:
     zone: str = ""
     priority: int = 0                 # 0 normal, 1 marché, 2 hôpital
     window: tuple | None = None       # heures de collecte autorisées (début, fin), minuit géré
-    kind: str = "waste"               # "waste" (bac) ou "water" (caniveau, citerne): jamais planifié en tournée
 
 
 @dataclass(frozen=True)
