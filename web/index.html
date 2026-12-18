@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#070d12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Kokolita, collecte des déchets à Lomé</title>
+<title>Kòkòlita, collecte des déchets à Lomé</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" type="image/png" href="/img/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,14 +22,18 @@
 <div class="haze"></div>
 
 <div id="curtain" role="presentation">
-  <h1 class="word" id="word" aria-label="Kokolita"></h1>
+  <img class="bgimg" src="/img/splash.jpg" alt="Camions de collecte et agents dans une rue de Lomé">
+  <div class="veil"></div>
+  <img class="logo" src="/img/logo.png" alt="">
+  <h1 class="word" id="word" aria-label="Kòkòlita"></h1>
   <p class="tag">Collecte intelligente des déchets, Lomé</p>
   <i class="load"></i>
+  <p class="hint">Clique ou touche l’écran pour continuer</p>
 </div>
 
 <header class="brandbar rv from-t" style="--d:0">
-  <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect x="9" y="3.5" width="10" height="3.5" rx="1.75" fill="currentColor"/><rect x="5.5" y="8" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 17.5c2.8-3 5.6 3 8.5 0s5.7 3 8.5 0V21a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4z" fill="currentColor"/></svg>
-  <span class="wm">Kokolita</span>
+  <img class="mark" src="/img/logo.png" alt="" width="34" height="34">
+  <span class="wm">Kòkòlita</span>
   <span class="live" id="live"><i></i><em id="live-t" data-i="live_connecting"></em></span>
 </header>
 

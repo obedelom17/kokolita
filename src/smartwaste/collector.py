@@ -175,7 +175,7 @@ class Collector:
     def _post(self, text: str) -> None:
         try:
             req = urllib.request.Request(f"https://ntfy.sh/{self.s.ntfy_topic}", data=text.encode("utf-8"),
-                                         headers={"Title": "Kokolita", "Priority": "high"})
+                                         headers={"Title": "Kòkòlita", "Priority": "high"})
             urllib.request.urlopen(req, timeout=5).close()
         except Exception:
             log.warning("Notification ntfy impossible")

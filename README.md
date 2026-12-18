@@ -1,6 +1,6 @@
-# Kokolita
+# Kòkòlita
 
-Kokolita surveille des poubelles connectées à Lomé. Chaque poubelle dit à quel point elle est pleine. Le logiciel affiche tout sur une carte, prévoit quand chaque poubelle sera pleine, et calcule le trajet du camion de ramassage le plus court.
+Kòkòlita surveille des poubelles connectées à Lomé. Chaque poubelle dit à quel point elle est pleine. Le logiciel affiche tout sur une carte, prévoit quand chaque poubelle sera pleine, et calcule le trajet du camion de ramassage le plus court.
 
 Projet de l'exposé de Big Data, sujet 6: *Les villes intelligentes, l'IoT au service de la gouvernance urbaine*.
 
@@ -92,7 +92,7 @@ Ce qui s'affiche dépend de ce que tu vois. Fais les vérifications dans l'ordre
 
 **Pourquoi le fond de carte est-il en ligne ?** Les photos satellite viennent du service Esri World Imagery, les noms de rues et de quartiers d'OpenFreeMap. Aucun des deux ne demande de clé. Un premier essai avec un autre service avait affiché « API KEY REQUIRED » sur toute la carte parce que ce service est devenu payant. Si un service tombe, change l'adresse correspondante dans l'objet `STYLE` au début de `web/app.js`.
 
-**Pourquoi pas Google Maps ?** Google Maps et Street View exigent une clé API liée à une carte bancaire, et leurs conditions d'utilisation interdisent de reproduire leurs images ailleurs. La vue satellite inclinée de Kokolita donne le même type de rendu avec des sources libres. Street View n'a pas d'équivalent libre.
+**Pourquoi pas Google Maps ?** Google Maps et Street View exigent une clé API liée à une carte bancaire, et leurs conditions d'utilisation interdisent de reproduire leurs images ailleurs. La vue satellite inclinée de Kòkòlita donne le même type de rendu avec des sources libres. Street View n'a pas d'équivalent libre.
 
 ---
 

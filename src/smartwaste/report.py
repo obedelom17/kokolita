@@ -24,7 +24,7 @@ class Doc(FPDF):
         self.set_y(-12)
         self.set_font("Helvetica", "", 8)
         self.set_text_color(120, 130, 140)
-        self.cell(0, 6, _t(f"Kokolita - page {self.page_no()}"), align="C")
+        self.cell(0, 6, _t(f"Kòkòlita - page {self.page_no()}"), align="C")
 
 
 def _line(pdf: Doc, txt: str, size=10, bold=False, color=(30, 40, 52), h=6) -> None:
@@ -42,7 +42,7 @@ def build_pdf(snapshot: list[dict], plan: dict, analytics: dict, threshold: floa
     pdf.set_xy(14, 11)
     pdf.set_font("Helvetica", "B", 22)
     pdf.set_text_color(255, 255, 255)
-    pdf.cell(0, 10, "Kokolita")
+    pdf.cell(0, 10, "Kòkòlita")
     pdf.set_xy(14, 22)
     pdf.set_font("Helvetica", "", 10)
     pdf.set_text_color(143, 161, 174)

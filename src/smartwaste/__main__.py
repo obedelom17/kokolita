@@ -20,7 +20,7 @@ def main() -> None:
     url = f"http://127.0.0.1:{args.port}"
     if not args.no_browser:
         threading.Timer(2.0, lambda: webbrowser.open(url)).start()
-    print(f"Kokolita démarre en mode {args.mode}. Ouvre {url}  (Ctrl+C pour arrêter)")
+    print(f"Kòkòlita démarre en mode {args.mode}. Ouvre {url}  (Ctrl+C pour arrêter)")
 
     import uvicorn
     uvicorn.run("smartwaste.api:app", host=args.host, port=args.port, log_level="warning")

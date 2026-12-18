@@ -7,7 +7,7 @@
 | Kigali | Services numériques, connectivité | Administration en ligne, réseau 4G étendu | à ajouter |
 | Diamniadio | Ville nouvelle près de Dakar | Planification numérique dès la conception | à ajouter |
 
-Lien avec Kokolita : même chaîne capteur → réseau → plateforme → décision. Différence : budget et contexte (voir III.C).
+Lien avec Kòkòlita : même chaîne capteur → réseau → plateforme → décision. Différence : budget et contexte (voir III.C).
 
 ## Défis Lomé (III) liés à l'application
 - Coûts : `docs/couts.md`.

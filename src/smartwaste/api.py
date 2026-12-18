@@ -77,7 +77,7 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
         stop.set()
         collector.stop()
 
-    app = FastAPI(title="Kokolita", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="Kòkòlita", version="0.2.0", lifespan=lifespan)
     app.state.collector = collector
 
     def compute_plan(threshold: float, start_hour: float, trucks: int | None, skip: frozenset = frozenset(), fleet: list | None = None):

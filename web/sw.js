@@ -1,5 +1,5 @@
-const CACHE = 'kokolita-v16';
-const SHELL = ['/', '/style.css', '/polish.css', '/i18n.js', '/app.js', '/extra.js', '/manifest.webmanifest', '/icon-192.png'];
+const CACHE = 'kokolita-v18';
+const SHELL = ['/', '/style.css', '/polish.css', '/i18n.js', '/app.js', '/extra.js', '/manifest.webmanifest', '/icon-192.png', '/img/logo.png', '/img/splash.jpg', '/img/favicon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

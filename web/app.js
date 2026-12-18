@@ -504,7 +504,7 @@ function showAlert(ev) {
   box.prepend(el); while (box.children.length > 2) box.lastChild.remove();
   const dismiss = () => { el.classList.add('out'); setTimeout(() => el.remove(), 600); };
   setTimeout(dismiss, 5000);
-  if (state.notif && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('Kokolita', { body: txt }); } catch (e) { /* ignoré */ } }
+  if (state.notif && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('Kòkòlita', { body: txt }); } catch (e) { /* ignoré */ } }
 }
 async function pollEvents() {
   try {
@@ -612,11 +612,11 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') select(null); });
 /* ---------- Ouverture ---------- */
 async function boot() {
   applyI18n(); $('#b-lang').textContent = { fr: 'EN', en: 'EE', ee: 'FR' }[LANG] || 'FR';
-  $('#word').innerHTML = [...'Kokolita'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('');
+  $('#word').innerHTML = [...'Kòkòlita'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('');
   const curtain = $('#curtain');
   let skip; const skipped = new Promise((r) => { skip = r; });
   curtain.addEventListener('click', () => skip());
-  const minTime = REDUCE ? Promise.resolve() : Promise.race([new Promise((r) => setTimeout(r, 3000)), skipped]);
+  const minTime = Promise.race([new Promise((r) => setTimeout(r, 8000)), skipped]);   // 8 s pour admirer l'image, un clic l'écourte
   const loaded = Promise.race([new Promise((r) => (map.loaded() ? r() : map.once('load', r))), new Promise((r) => setTimeout(r, 7000))]);
   const first = refresh();
   await Promise.all([minTime, loaded, first]);

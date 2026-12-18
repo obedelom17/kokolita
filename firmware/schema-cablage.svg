@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" font-family="Arial, sans-serif">
 <rect width="960" height="560" fill="#0b1218"/>
-<text x="30" y="40" fill="#e8f1f6" font-size="24" font-weight="700">Kokolita — capteur de remplissage (schéma de câblage)</text>
+<text x="30" y="40" fill="#e8f1f6" font-size="24" font-weight="700">Kòkòlita — capteur de remplissage (schéma de câblage)</text>
 <rect x="60" y="90" width="230" height="390" rx="14" fill="#16242e" stroke="#5ce1ff" stroke-width="2"/>
 <text x="175" y="125" fill="#5ce1ff" font-size="20" text-anchor="middle" font-weight="700">ESP32 DevKit</text>
 <rect x="120" y="140" width="110" height="60" rx="6" fill="#0b1218" stroke="#3a5566"/><text x="175" y="176" fill="#8fa6b5" font-size="13" text-anchor="middle">puce Wi-Fi</text>
