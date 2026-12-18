@@ -1,10 +1,11 @@
 /* Clé agent: demandée une fois si le serveur répond 401 */
 const _fetch = window.fetch.bind(window);
 window.fetch = async (u, o = {}) => {
+  const own = String(u).startsWith('/api');                       // la clé ne part que vers notre serveur, jamais vers les tuiles de la carte
   const hdr = (k) => ({ ...o, headers: { ...(o.headers || {}), 'X-API-Key': k } });
-  const k0 = sessionStorage.getItem('kk'); if (k0) o = hdr(k0);
+  const k0 = own && sessionStorage.getItem('kk'); if (k0) o = hdr(k0);
   let r = await _fetch(u, o);
-  if (r.status === 401 && String(u).startsWith('/api')) { const k = prompt('Clé agent'); if (k) { sessionStorage.setItem('kk', k); r = await _fetch(u, hdr(k)); } }
+  if (r.status === 401 && own) { const k = prompt('Clé agent'); if (k) { sessionStorage.setItem('kk', k); r = await _fetch(u, hdr(k)); } }
   return r;
 };
 'use strict';
@@ -390,6 +391,10 @@ async function pollMissions() {
     MS[m.id] = { ...m, at };
   });
   renderFleet(s.missions);
+  if (!state.routeOn && !state.restoring && !state.noRestore && s.missions.some((m) => m.state !== 'done')) {   // page rechargée pendant une tournée
+    state.restoring = true;
+    fetch('/api/missions?full=1').then((r) => r.json()).then((j) => { if (j.last && !state.routeOn) showPlan(j.last, true); }).catch(() => {}).finally(() => { state.restoring = false; });
+  }
   if (state.routeOn && state.routeLive && s.missions.length && s.missions.every((m) => m.state === 'done')) {
     clearTimeout(doneTimer); doneTimer = setTimeout(() => { if (state.routeLive) clearRoute(); }, 8000);
   }
@@ -418,6 +423,11 @@ async function planRoute(go = false) {
     r = await resp.json();
   } catch (e) { btn.disabled = false; $('#plan-t').textContent = t('btn_plan'); return; }
   btn.disabled = false; $('#plan-t').textContent = t('btn_plan');
+  if (go) state.noRestore = false;
+  showPlan(r, go);
+}
+
+function showPlan(r, go) {
   clearRoute(); stopOrbit(); $('#clear').hidden = false;
   if (!r.trips.length) { $('#result').innerHTML = `<p>${t('none_above', { n: $('#thr').value })}</p>`; return; }
   state.routeOn = true; state.routeLive = go;
@@ -604,7 +614,7 @@ $('#tr-m').addEventListener('click', () => { state.trucks = Math.max(1, state.tr
 $('#tr-p').addEventListener('click', () => { state.trucks = Math.min(state.fleet.length || 3, state.trucks + 1); $('#tr-n').textContent = state.trucks; whatIf(); });
 $('#plan').addEventListener('click', () => planRoute(false));
 $('#dispatch').addEventListener('click', () => planRoute(true));
-$('#clear').addEventListener('click', clearRoute);
+$('#clear').addEventListener('click', () => { state.noRestore = true; clearRoute(); });
 $('#insp-x').addEventListener('click', () => select(null));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') select(null); });
 ['pointerdown', 'wheel', 'keydown'].forEach((ev) => addEventListener(ev, () => state.ready && stopOrbit(), { passive: true }));

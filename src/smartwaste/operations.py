@@ -98,6 +98,7 @@ class Operations:
         self.missions: dict[str, Mission] = {}
         self._ids = itertools.count(1)
         self.lock = threading.Lock()
+        self.last_result: dict | None = None       # dernière tournée envoyée (pour réafficher après un rechargement)
 
     def hour(self) -> float:
         import time
@@ -125,7 +126,7 @@ class Operations:
                 if m.state == "done" and now - m.end_ts > 1800:
                     del self.missions[m.id]
 
-    def snapshot(self) -> dict:
+    def snapshot(self, full: bool = False) -> dict:
         with self.lock:
-            return {"sim_ts": self.now, "speed": self.speed, "landfill": self.landfill,
+            return {"last": self.last_result if full else None, "sim_ts": self.now, "speed": self.speed, "landfill": self.landfill,
                     "missions": [m.public() for m in self.missions.values()]}

@@ -143,7 +143,6 @@ def test_agent_key_protects_planning(tmp_path):
 def test_dispatch_empties_bins_only_after_truck(client):
     for b in ("lome-001", "lome-002"):
         publish(client, b, 14)                         # bacs presque pleins
-    before = {b["id"]: b["fill_pct"] for b in client.get("/api/bins").json()["bins"]}
     r = client.post("/api/dispatch?threshold=70")
     assert r.status_code == 200 and r.json()["trips"][0]["mission_id"]
     wps = r.json()["trips"][0]["waypoints"]

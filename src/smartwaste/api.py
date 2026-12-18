@@ -137,11 +137,12 @@ def create_app(settings: Settings | None = None, start_mqtt: bool = True) -> Fas
             return result
         result = add_roads(settings.osrm_url, result) if roads else result
         ops.dispatch(result, ops.now or time.time(), settings.speed_kmh, settings.service_min, settings.dump_min)
+        ops.last_result = result
         return result
 
     @app.get("/api/missions")
-    def missions():
-        return ops.snapshot()
+    def missions(full: int = Query(0, ge=0, le=1)):
+        return ops.snapshot(bool(full))
 
     @app.post("/api/sim")
     def sim(speed: float = Query(..., ge=1, le=900)):

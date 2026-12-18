@@ -7,6 +7,12 @@
       "lon": 1.23
     },
     {
+      "id": "centre",
+      "name": "Dépôt Centre (position indicative)",
+      "lat": 6.165,
+      "lon": 1.215
+    },
+    {
       "id": "port",
       "name": "Dépôt Port (position indicative)",
       "lat": 6.14,
@@ -24,7 +30,7 @@
       "id": "b2",
       "name": "Benne 2",
       "capacity_l": 2500,
-      "depot": "nord"
+      "depot": "centre"
     },
     {
       "id": "b3",
