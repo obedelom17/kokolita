@@ -1,4 +1,4 @@
-// Kokolita - capteur de remplissage. ESP32 + HC-SR04 / JSN-SR04T.
+// Kòkòlita - capteur de remplissage. ESP32 + HC-SR04 / JSN-SR04T.
 // Publie {"distance_cm":..,"battery_v":..,"ts":..} sur smartwaste/bins/<BIN_ID>/telemetry
 // Bibliotheque requise: PubSubClient (Nick O'Leary).
 #include <WiFi.h>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Capteur ESP32, Kòkòlita</title><link rel="icon" href="/img/favicon.png">
+<style>
+:root{color-scheme:dark;--bg:#070d12;--card:#0e1a23;--line:#1f3342;--ink:#e8f1f6;--mute:#8fa6b5;--accent:#5ce1ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:16px 24px;border-bottom:1px solid var(--line)}
+header img{width:40px;height:40px;object-fit:contain}header h1{font-size:20px;margin:0}header p{margin:0;color:var(--mute);font-size:14px}
+header a{margin-left:auto;color:var(--accent);text-decoration:none;font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;padding:20px 24px;height:calc(100vh - 74px)}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+section>h2{margin:0;padding:12px 18px;font-size:14px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.imgs{padding:14px;display:grid;gap:14px;overflow:auto;align-content:start}
+.imgs img{width:100%;border-radius:10px;border:1px solid var(--line);background:#0a1416}
+#photo{display:none}
+pre{margin:0;padding:14px 18px;overflow:auto;flex:1;font:13.5px/1.55 ui-monospace,Consolas,monospace;tab-size:2}
+.c{color:#6f8796}.s{color:#7ee2a8}.k{color:#5ce1ff}.n{color:#ffb84d}
+button{background:transparent;color:var(--accent);border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}
+button:hover{border-color:var(--accent)}
+.note{padding:0 14px 14px;color:#ffb84d;font-size:13px}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto}pre{max-height:70vh}}
+</style></head>
+<body>
+<header><img src="/img/logo.png" alt=""><div><h1>Capteur de remplissage</h1><p>ESP32 + capteur ultrason HC-SR04 / JSN-SR04T → MQTT</p></div><a href="/">← Retour à la carte</a></header>
+<main>
+<section><h2>Le capteur</h2>
+<div class="imgs">
+<img id="photo" src="/img/photo-capteur.jpg" alt="Photo du capteur" onload="this.style.display='block'" onerror="this.remove()">
+<img src="/img/schema-cablage.png" alt="Schéma de câblage de l'ESP32 et du capteur ultrason">
+</div>
+<p class="note">Attention : la broche ECHO sort 5 V. Diviseur 1 kΩ / 2 kΩ obligatoire avant l'ESP32.</p>
+</section>
+<section><h2><span>kokolita_bin.ino</span><button id="copy" type="button">Copier le code</button></h2><pre id="code">Chargement…</pre></section>
+</main>
+<script>
+const esc=(s)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+fetch('/firmware/kokolita_bin.ino').then((r)=>r.text()).then((t)=>{
+  document.getElementById('code').dataset.raw=t;
+  document.getElementById('code').innerHTML=esc(t).split('\n').map((l)=>{
+    const i=l.indexOf('//'); let code=i>=0?l.slice(0,i):l, com=i>=0?l.slice(i):'';
+    code=code.replace(/(&quot;|"[^"]*")/g,'<span class="s">$1</span>').replace(/\b(\d+\.?\d*f?)\b/g,'<span class="n">$1</span>').replace(/\b(void|float|int|if|for|while|return|const|char|time_t|long|uint64_t|unsigned|define|include)\b/g,'<span class="k">$1</span>');
+    return code+(com?`<span class="c">${com}</span>`:'');
+  }).join('\n');
+}).catch(()=>{document.getElementById('code').textContent='Code introuvable.';});
+document.getElementById('copy').addEventListener('click',async(e)=>{const raw=document.getElementById('code').dataset.raw||'';try{await navigator.clipboard.writeText(raw);e.target.textContent='Copié';}catch(x){e.target.textContent='Copie impossible';}setTimeout(()=>{e.target.textContent='Copier le code';},1800);});
+</script></body></html>

@@ -521,3 +521,4 @@ Le pourcentage affiché compare une tournée basée sur les mesures à une tourn
 - Export ouvert : `/api/export/bins.geojson`, `/api/export/bins.csv`
 - Traduction éwé à remplir : `docs/traduction-ewe.csv` (clé, français, anglais, éwé), puis `I18N.ee` dans `web/i18n.js`
 - Fonctionnement de la démo (cycle bac → signal → camion → décharge) : `docs/simulation.md`
+- Page capteur (code + schéma côte à côte, photo automatique si `web/img/photo-capteur.jpg` existe) : `/capteur.html`
